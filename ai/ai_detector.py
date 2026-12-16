@@ -1,33 +1,34 @@
-"""Modular AI Threat Intelligence Engine for SafeLink AI.
-
-Architecture:
-- LocalHeuristicEngine (Default): Explainable rule-based heuristics and weighted
-  pattern analysis across text, sender metadata, and static URL features.
-  Explicitly NOT a trained machine-learning model.
-- AzureAIFoundryAdapter (Future Extension): Disabled by default unless explicitly
-  enabled and configured via environment variables.
-"""
+"""Unified Threat Intelligence Engine combining ML classification, heuristics, URL, QR, and i18n."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-
-from ai.phishing_detector import detect_email_phishing, detect_sms_scam
-from ai.url_analyzer import analyze_url
-from config import settings
-
-PROTOTYPE_DISCLAIMER = (
-    "Prototype estimate generated via local rule-based heuristics and weighted pattern analysis "
-    "(not a trained machine-learning model or guaranteed security assessment)."
+from ai.phishing_detector import (
+    detect_email_phishing,
+    detect_sms_scam,
+    extract_keyword_highlights,
 )
+from ai.qr_analyzer import decode_qr_from_bytes
+from ai.threat_intel import ThreatIntelligenceClient
+from ai.url_analyzer import analyze_url, extract_urls
+from i18n.translations import (
+    build_localized_summary,
+    translate_category,
+    translate_disclaimer,
+    translate_prediction,
+    translate_recommendation,
+    translate_risk_level,
+)
+from integrations.microsoft_services import MicrosoftIntegrationManager
+from ml.ml_classifier import PhishingMLClassifier
+from security.validation import validate_language
 
 
 def classify_risk_score(score: int) -> str:
-    """Classify numeric 0-100 score into Low, Medium, or High Risk."""
+    """Classify numeric 0-100 score per spec: 0-30 Low, 31-60 Medium, 61-100 High."""
     clamped = max(0, min(100, int(score)))
-    if clamped >= 60:
+    if clamped >= 61:
         return "High Risk"
-    if clamped >= 30:
+    if clamped >= 31:
         return "Medium Risk"
     return "Low Risk"
 
@@ -49,13 +50,16 @@ def build_recommendations(
     else:
         recs.append("Few or no risk indicators were found, but always stay alert for unexpected requests.")
 
-    if "OTP / Credential Theft" in categories or "Credential Request" in categories:
+    if analysis_type == "qr":
+        recs.append("Do not scan or open unknown QR destinations in your browser; inspect the decoded URL first.")
+
+    if "OTP / Credential Theft" in categories or "Credential Request" in categories or "KYC / Banking Fraud" in categories:
         recs.append("Never share OTPs, passwords, PINs, or MFA approval prompts with anyone.")
 
     if "Brand Impersonation" in categories or "Sender Anomaly" in categories or "Header Mismatch" in categories:
         recs.append("Verify the sender independently using an official directory, phone number, or Microsoft Teams.")
 
-    if urls_analyzed or analysis_type == "url":
+    if urls_analyzed or analysis_type in ("url", "qr"):
         has_shortener = any(u.get("is_shortened") for u in urls_analyzed)
         if has_shortener:
             recs.append("Avoid blindly opening shortened URLs from unsolicited messages.")
@@ -67,145 +71,40 @@ def build_recommendations(
     if risk_level in ("High Risk", "Medium Risk"):
         recs.append("Report suspicious messages to your IT security team or Microsoft Defender Report Phishing.")
 
-    # Deduplicate preserving order
     return list(dict.fromkeys(recs))
 
 
-def build_non_sensitive_summary(
-    analysis_type: str,
-    risk_level: str,
-    reasons: list[dict],
-    urls_analyzed: list[dict],
-) -> str:
-    """Create a privacy-safe summary containing zero raw private message content."""
-    channel_name = analysis_type.upper()
-    if not reasons:
-        if urls_analyzed:
-            domain = urls_analyzed[0].get("domain", "domain")
-            return f"{channel_name} classified as {risk_level}; no heuristic threat signals found ({domain})."
-        return f"{channel_name} classified as {risk_level}; no suspicious indicators detected."
-
-    categories = list(dict.fromkeys(r.get("category", "Signal") for r in reasons))
-    cat_preview = ", ".join(categories[:3])
-    return (
-        f"{channel_name} classified as {risk_level} with {len(reasons)} indicator(s): {cat_preview}."
-    )
-
-
-class BaseThreatEngine(ABC):
-    """Abstract interface for SafeLink AI threat analysis providers."""
-
-    engine_mode: str
-    engine_label: str
-
-    @abstractmethod
-    def analyze(
-        self,
-        analysis_type: str,
-        content: str,
-        subject: str = "",
-        sender: str = "",
-    ) -> dict:
-        """Analyze email, sms, or url input and return a structured assessment."""
-
-
-class LocalHeuristicEngine(BaseThreatEngine):
-    """Deterministic local heuristic and weighted pattern threat detection engine."""
-
-    engine_mode = "local_heuristic"
-    engine_label = "Local Heuristic & Pattern Engine (Rule-Based)"
-
-    def analyze(
-        self,
-        analysis_type: str,
-        content: str,
-        subject: str = "",
-        sender: str = "",
-    ) -> dict:
-        if analysis_type == "email":
-            raw_result = detect_email_phishing(content, subject=subject, sender=sender)
-            reasons = raw_result["reasons"]
-            urls_analyzed = raw_result["urls_analyzed"]
-            score = raw_result["risk_score"]
-        elif analysis_type == "sms":
-            raw_result = detect_sms_scam(content)
-            reasons = raw_result["reasons"]
-            urls_analyzed = raw_result["urls_analyzed"]
-            score = raw_result["risk_score"]
-        elif analysis_type == "url":
-            url_report = analyze_url(content)
-            score = url_report["risk_score"]
-            reasons = url_report["signals"]
-            urls_analyzed = [url_report]
-        else:
-            raise ValueError(f"Unsupported analysis type: {analysis_type}")
-
-        risk_level = classify_risk_score(score)
-        recommendations = build_recommendations(analysis_type, risk_level, reasons, urls_analyzed)
-        summary = build_non_sensitive_summary(analysis_type, risk_level, reasons, urls_analyzed)
-
-        return {
-            "analysis_type": analysis_type,
-            "risk_score": score,
-            "risk_level": risk_level,
-            "summary": summary,
-            "reasons": reasons,
-            "recommendations": recommendations,
-            "urls_analyzed": urls_analyzed,
-            "engine_mode": self.engine_mode,
-            "engine_label": self.engine_label,
-            "is_ml_model": False,
-            "disclaimer": PROTOTYPE_DISCLAIMER,
-        }
-
-
-class AzureAIFoundryAdapter(BaseThreatEngine):
-    """Placeholder adapter for future Azure AI Foundry semantic enrichment.
-
-    Disabled by default. Never stores or exposes API keys, and never transmits
-    user data externally unless AZURE_AI_ENABLED=true and valid settings exist.
-    """
-
-    engine_mode = "azure_ai_foundry"
-    engine_label = "Azure AI Foundry Adapter (Optional Future Extension)"
-
-    @staticmethod
-    def is_configured() -> bool:
-        return bool(
-            settings.AZURE_AI_ENABLED
-            and settings.AZURE_AI_ENDPOINT.strip()
-            and settings.AZURE_AI_API_KEY.strip()
-            and settings.AZURE_AI_DEPLOYMENT.strip()
-        )
-
-    def analyze(
-        self,
-        analysis_type: str,
-        content: str,
-        subject: str = "",
-        sender: str = "",
-    ) -> dict:
-        # Always operate safely locally unless explicit future cloud call is implemented and enabled
-        fallback = LocalHeuristicEngine()
-        result = fallback.analyze(analysis_type, content, subject=subject, sender=sender)
-        result["azure_ai_active"] = False
-        return result
-
-
 class ThreatIntelligenceService:
-    """Routes analysis requests through the configured threat detection engine."""
+    """Orchestrates ML classification, rule-based detection, URL/QR inspection, and threat intel."""
 
-    def __init__(self) -> None:
-        self.local_engine = LocalHeuristicEngine()
-        self.azure_adapter = AzureAIFoundryAdapter()
+    def __init__(
+        self,
+        ml_classifier: PhishingMLClassifier | None = None,
+        threat_intel: ThreatIntelligenceClient | None = None,
+    ) -> None:
+        self.ml_classifier = ml_classifier or PhishingMLClassifier()
+        self.threat_intel = threat_intel or ThreatIntelligenceClient()
 
     def get_engine_status(self) -> dict:
-        azure_ready = self.azure_adapter.is_configured()
+        intel_cfg = self.threat_intel.get_configuration_status()
+        ms_status = MicrosoftIntegrationManager.get_status()
+        ml_loaded = self.ml_classifier.is_loaded
         return {
-            "engine_mode": self.local_engine.engine_mode,
-            "engine_label": self.local_engine.engine_label,
-            "is_ml_model": False,
-            "azure_ai_configured": azure_ready,
+            "engine_mode": "hybrid_ml_heuristic" if ml_loaded else "heuristic_fallback",
+            "engine_label": (
+                "Hybrid ML (Calibrated Logistic Regression) + Heuristic Engine"
+                if ml_loaded
+                else "Heuristic Fallback Engine (ML Model Unavailable)"
+            ),
+            "is_ml_model": ml_loaded,
+            "ml_model_loaded": ml_loaded,
+            "fallback_active": not ml_loaded,
+            "threat_intel_configured": (
+                intel_cfg["google_safe_browsing_configured"] or intel_cfg["virustotal_configured"]
+            ),
+            "azure_ai_configured": any(
+                s["id"] == "microsoft_azure" and s["configured"] for s in ms_status["services"]
+            ),
             "azure_ai_active": False,
         }
 
@@ -215,10 +114,221 @@ class ThreatIntelligenceService:
         content: str,
         subject: str = "",
         sender: str = "",
+        language: str = "en",
+        check_threat_intel: bool = True,
     ) -> dict:
-        return self.local_engine.analyze(
+        lang = validate_language(language)
+
+        if analysis_type == "email":
+            raw = detect_email_phishing(content, subject=subject, sender=sender)
+            rule_score = raw["risk_score"]
+            reasons = list(raw["reasons"])
+            urls_analyzed = list(raw["urls_analyzed"])
+            highlights = raw["highlights"]
+            ml_text = "\n".join(p for p in [sender, subject, content] if p)
+            candidate_urls = extract_urls(content)
+        elif analysis_type == "sms":
+            raw = detect_sms_scam(content)
+            rule_score = raw["risk_score"]
+            reasons = list(raw["reasons"])
+            urls_analyzed = list(raw["urls_analyzed"])
+            highlights = raw["highlights"]
+            ml_text = content
+            candidate_urls = extract_urls(content)
+        elif analysis_type == "url":
+            url_report = analyze_url(content)
+            rule_score = url_report["risk_score"]
+            reasons = list(url_report["signals"])
+            urls_analyzed = [url_report]
+            highlights = extract_keyword_highlights(content, urls_analyzed)
+            ml_text = content
+            candidate_urls = [content if "://" in content else f"http://{content}"]
+        else:
+            raise ValueError(f"Unsupported analysis type: {analysis_type}")
+
+        return self._finalize_assessment(
             analysis_type=analysis_type,
-            content=content,
-            subject=subject,
-            sender=sender,
+            ml_channel=analysis_type,
+            ml_text=ml_text,
+            rule_score=rule_score,
+            reasons=reasons,
+            urls_analyzed=urls_analyzed,
+            highlights=highlights,
+            candidate_urls=candidate_urls,
+            lang=lang,
+            check_threat_intel=check_threat_intel,
         )
+
+    def run_qr_analysis(
+        self,
+        image_bytes: bytes,
+        filename: str | None = None,
+        language: str = "en",
+        check_threat_intel: bool = True,
+    ) -> dict:
+        lang = validate_language(language)
+        qr_decoded = decode_qr_from_bytes(image_bytes, filename=filename)
+        payload = qr_decoded["raw_payload"]
+        extracted_urls = qr_decoded["extracted_urls"]
+
+        urls_analyzed = [analyze_url(u) for u in extracted_urls]
+        reasons: list[dict] = []
+        rule_score = 0
+
+        if urls_analyzed:
+            worst_url = max(urls_analyzed, key=lambda u: u["risk_score"])
+            rule_score = worst_url["risk_score"]
+            reasons.extend(worst_url["signals"])
+            ml_channel = "url"
+            ml_text = extracted_urls[0]
+        elif qr_decoded["payload_type"] == "upi_payment":
+            rule_score = 45
+            reasons.append(
+                {
+                    "category": "QR Code Destination",
+                    "title": "UPI Payment Request QR Detected",
+                    "description": "QR encodes a payment request; verify merchant identity before approving any money transfer.",
+                    "severity": "medium",
+                    "score_impact": 45,
+                }
+            )
+            ml_channel = "sms"
+            ml_text = payload
+        else:
+            sms_raw = detect_sms_scam(payload)
+            rule_score = sms_raw["risk_score"]
+            reasons.extend(sms_raw["reasons"])
+            ml_channel = "sms"
+            ml_text = payload
+
+        highlights = extract_keyword_highlights(payload, urls_analyzed)
+        result = self._finalize_assessment(
+            analysis_type="qr",
+            ml_channel=ml_channel,
+            ml_text=ml_text,
+            rule_score=rule_score,
+            reasons=reasons,
+            urls_analyzed=urls_analyzed,
+            highlights=highlights,
+            candidate_urls=extracted_urls,
+            lang=lang,
+            check_threat_intel=check_threat_intel,
+        )
+        result["qr_details"] = {
+            "payload_type": qr_decoded["payload_type"],
+            "defanged_destination": qr_decoded["defanged_destination"],
+            "image_dimensions": qr_decoded["image_dimensions"],
+            "auto_opened": False,
+            "safety_warning": (
+                "Do NOT open this QR destination automatically. Inspect the defanged domain above first."
+            ),
+        }
+        return result
+
+    def _finalize_assessment(
+        self,
+        analysis_type: str,
+        ml_channel: str,
+        ml_text: str,
+        rule_score: int,
+        reasons: list[dict],
+        urls_analyzed: list[dict],
+        highlights: dict,
+        candidate_urls: list[str],
+        lang: str,
+        check_threat_intel: bool,
+    ) -> dict:
+        ml_res = self.ml_classifier.predict(ml_text, channel=ml_channel)
+        intel_res = self.threat_intel.check_urls(candidate_urls, allow_external=check_threat_intel)
+
+        # Combine ML probability and rule score transparently
+        if ml_res["ml_available"] and ml_res["phishing_probability"] is not None:
+            ml_prob_score = round(ml_res["phishing_probability"] * 100.0)
+            # Single-keyword guard: if rules capped at <= 25 with <= 1 keyword and no bad URL, prevent single word over-triggering
+            kw_total = sum(k["count"] for k in highlights.get("highlighted_keywords", []))
+            if kw_total <= 1 and rule_score <= 25 and not any(u["risk_score"] >= 31 for u in urls_analyzed):
+                combined_score = min(30, round(0.65 * rule_score + 0.35 * ml_prob_score))
+            elif rule_score >= 61:
+                combined_score = max(rule_score, round(0.65 * rule_score + 0.35 * ml_prob_score))
+            elif ml_res["phishing_probability"] >= 0.78 and rule_score >= 15:
+                combined_score = max(rule_score, round(0.5 * rule_score + 0.5 * ml_prob_score))
+            else:
+                combined_score = round(0.55 * rule_score + 0.45 * ml_prob_score)
+
+            top_feats = [f["feature"] for f in ml_res.get("top_features", [])[:3]]
+            feat_note = f" Top signals: {', '.join(top_feats)}." if top_feats else ""
+            ml_sev = (
+                "high"
+                if ml_res["phishing_probability"] >= 0.7
+                else ("medium" if ml_res["phishing_probability"] >= 0.45 else "low")
+            )
+            reasons.insert(
+                0,
+                {
+                    "category": "ML Classifier",
+                    "title": f"ML Prediction: {ml_res['prediction']} ({ml_res['confidence']}% confidence)",
+                    "description": (
+                        f"Calibrated ML model estimated {round(ml_res['phishing_probability'] * 100, 1)}% phishing probability.{feat_note}"
+                    ),
+                    "severity": ml_sev,
+                    "score_impact": round(ml_prob_score * 0.45),
+                },
+            )
+            prediction = ml_res["prediction"]
+            model_confidence = ml_res["confidence"]
+        else:
+            combined_score = rule_score
+            prediction = "Phishing / Scam" if combined_score >= 61 else ("Heuristic Fallback" if combined_score >= 31 else "Legitimate")
+            model_confidence = None
+
+        # External Threat Intelligence boost if API keys configured and hit returned
+        if intel_res.get("malicious_hits", 0) > 0:
+            combined_score = max(combined_score, 85)
+            for hit in intel_res["findings"]:
+                reasons.append(
+                    {
+                        "category": "Threat Intelligence API",
+                        "title": f"{hit['provider']} Match",
+                        "description": f"Flagged by external feed: {hit['threat_type']}.",
+                        "severity": "high",
+                        "score_impact": 40,
+                    }
+                )
+
+        final_score = max(0, min(100, int(combined_score)))
+        risk_level = classify_risk_score(final_score)
+        raw_recs = build_recommendations(analysis_type, risk_level, reasons, urls_analyzed)
+
+        localized_reasons = []
+        for r in reasons:
+            r_copy = dict(r)
+            r_copy["category_label"] = translate_category(r.get("category", "Signal"), lang)
+            localized_reasons.append(r_copy)
+
+        localized_recs = [translate_recommendation(rec, lang) for rec in raw_recs]
+        status_info = self.get_engine_status()
+
+        return {
+            "analysis_type": analysis_type,
+            "language": lang,
+            "risk_score": final_score,
+            "risk_level": risk_level,
+            "risk_level_label": translate_risk_level(risk_level, lang),
+            "prediction": prediction,
+            "prediction_label": translate_prediction(prediction, lang),
+            "model_confidence": model_confidence,
+            "ml_phishing_probability": ml_res.get("phishing_probability"),
+            "ml_available": ml_res["ml_available"],
+            "fallback_active": ml_res["fallback_active"],
+            "ml_top_features": ml_res.get("top_features", []),
+            "summary": build_localized_summary(analysis_type, risk_level, prediction, len(reasons), lang),
+            "reasons": localized_reasons,
+            "recommendations": localized_recs,
+            "urls_analyzed": urls_analyzed,
+            "highlights": highlights,
+            "threat_intel": intel_res,
+            "engine_mode": status_info["engine_mode"],
+            "engine_label": status_info["engine_label"],
+            "is_ml_model": status_info["is_ml_model"],
+            "disclaimer": translate_disclaimer(lang),
+        }

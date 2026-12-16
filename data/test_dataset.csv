@@ -1,0 +1,53 @@
+id,channel,label,text
+1,email,1,Subject: Mailbox Deactivation Scheduled Today. Re-authenticate your Office365 password within 3 hours at http://o365-reauth-help.xyz/login
+2,email,1,From: Microsoft Billing <billing@microsft-invoice-pay.top> Your subscription renewal failed; update credit card immediately to prevent suspension.
+3,email,1,"Confidential Executive Request: Please wire $9,200 to our new vendor bank account right now while I am traveling and cannot answer calls."
+4,email,1,"Dear Customer, unauthorized activity was spotted on your banking profile. Verify account and ATM PIN at http://bank-alert-verify.click/auth"
+5,email,1,SharePoint Alert: Annual Salary Adjustment shared with you. Confirm work credentials here http://sharepoint-viewer-login.icu/signin
+6,email,1,Final Notice: Claim your unclaimed employee tax rebate before midnight by entering SSN and routing number http://rebate-portal-claim.work
+7,email,1,From: IT Security <security@gmail.com> Mandatory MFA reset required! Enter your current password and 6-digit verification code immediately.
+8,email,1,Your cloud mailbox is blocked from receiving messages. Click here to unlock your inbox http://webmail-unlock-access.buzz/auth
+9,email,1,Apple Support Warning: iCloud locked due to suspicious sign-in. Confirm Apple ID password at http://icloud-unlock-help.gq/login
+10,email,1,PayPal Security Center: Confirm your bank verification and card code within 12 hours or funds will be frozen http://pp-verify-case.sbs
+11,email,0,"Hi Dev Team, please check the updated API schema documentation on https://fastapi.tiangolo.com/ before tomorrow's integration sync."
+12,email,0,Subject: Quarterly Town Hall Invitation. Join us in Auditorium A or via Microsoft Teams on Thursday at 3:00 PM.
+13,email,0,"Hello Ananya, your reimbursement claim #412 has been approved and will be credited in the next payroll cycle."
+14,email,0,Reminder from IT: Official password policy updates are posted only on https://support.microsoft.com/en-us/security — never share codes over email.
+15,email,0,"Hi, thanks for sending the hackathon slides! I reviewed the architecture diagram and added one comment on slide 6."
+16,email,0,Order Shipped: Your book 'Designing Secure Systems' is on the way. Track delivery inside your verified account page.
+17,email,0,Subject: Internship Interview Confirmation. Your technical panel interview is scheduled for Monday at 11:00 AM IST.
+18,email,0,"Hey, I noticed an urgent typo in the README header—mind fixing that line before our Friday release?"
+19,email,0,From: University Library <library@university.edu> Thank you for returning your books on time. Zero fines due.
+20,email,0,Welcome to GitHub Copilot tips! Learn keyboard shortcuts and code review workflows at https://github.com/features
+21,sms,1,KYC Warning: Your bank account is blocked today. Update PAN details and verify OTP immediately at http://kyc-bank-help.xyz/form
+22,sms,1,Post Office Alert: Incomplete address stopped your parcel. Pay $2.10 redelivery fee at http://post-parcel-fee.top/pay
+23,sms,1,"WINNER! You won a Rs.25,000 shopping voucher. Claim now by confirming debit card PIN at http://voucher-win-claim.click"
+24,sms,1,"Bank Fraud Dept: Reply with your 6-digit OTP right now to stop an unauthorized transfer of $1,500."
+25,sms,1,Toll Notice: Your vehicle has an unpaid toll balance. Settle within 24 hours at http://toll-pay-portal.icu/bill
+26,sms,1,Account Suspended: Unusual sign-in on your wallet. Click http://tinyurl.com/wallet-kyc-fix and enter passcode.
+27,sms,1,URGENT: Your mobile banking is deactivated. Complete bank verification immediately at http://mbanking-verify.sbs/login
+28,sms,1,Congratulations! Free reward points expiring tonight. Claim cash prize at http://bit.ly/claim-reward-99
+29,sms,0,Your verification OTP is 390142 for online shopping checkout. Do NOT share this OTP with anyone.
+30,sms,0,Reminder: Car service appointment confirmed for Saturday at 9:30 AM at Green Motors.
+31,sms,0,INR 620.00 spent on Debit Card XX1120 at FreshMart. Call official toll-free customer care if unrecognized.
+32,sms,0,"Hi, I reached the train station. Wait near Platform 1 entrance."
+33,sms,0,"Your electricity payment of Rs.1,420 has been processed. Receipt #EL-7821 is saved in your app."
+34,sms,0,Never share your PIN or OTP 882104 with callers. Use this code only on your active banking screen.
+35,sms,0,University Exam Cell: Hall tickets for Semester 6 are available on the official student portal.
+36,sms,0,Delivery Update: Your grocery order will arrive between 6 PM and 7 PM today.
+37,url,1,http://office365-secure-login-verify.xyz/auth/signin
+38,url,1,https://support.microsoft.com.account-check-portal.top/login
+39,url,1,http://192.0.2.88/banking/kyc-update
+40,url,1,https://paypal.com@verify-billing-alert.click/signin
+41,url,1,https://xn--pypal-4ve.com/login
+42,url,1,http://bit.ly/urgent-kyc-otp-verify
+43,url,1,http://sbi-bank-kyc-expired.icu/otp
+44,url,1,http://parcel-customs-redelivery.work/payment.exe
+45,url,0,https://learn.microsoft.com/en-us/defender-office-365/
+46,url,0,https://accounts.google.com/ServiceLogin
+47,url,0,https://github.com/tiangolo/fastapi
+48,url,0,https://www.microsoft.com/en-us/microsoft-365
+49,url,0,https://stackoverflow.com/questions
+50,url,0,https://www.python.org/downloads/
+51,url,0,https://owasp.org/www-community/attacks/Phishing
+52,url,0,https://aka.ms/security

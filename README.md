@@ -1,173 +1,116 @@
-# SafeLink AI — Phishing, Scam & Cyber Threat Detection Platform
+# SafeLink AI — AI-Powered Phishing, Scam, URL & QR Threat Detection Platform
 
-SafeLink AI is an interactive cybersecurity web application designed to help users and Microsoft 365 environments evaluate suspicious emails, SMS messages, and URLs before clicking or responding.
-
-> **Transparency & Prototype Disclaimer:**
-> SafeLink AI's default local engine uses **explainable rule-based heuristics and weighted pattern analysis** (it does **not** claim to be a trained machine-learning model). Risk scores (`0–100`) are prototype estimates to support user awareness, not guaranteed security verdicts. Microsoft ecosystem integrations (Azure AI Foundry, Microsoft Graph, Outlook, Entra ID, Microsoft Defender) are architectural roadmap designs and are **not active by default**.
+SafeLink AI is an upgraded full-stack cybersecurity web application combining a **calibrated scikit-learn ML classifier**, **lexical URL threat analysis**, **OpenCV QR-code decoding**, **suspicious keyword highlighting**, **multilingual support (English, Hindi, Telugu)**, and **privacy-first SQLite controls**.
 
 ---
 
-## Key Features
+## 1. Features Implemented
 
-- **Email Phishing Detection (`POST /api/analyze/email`)**: Detects urgency lures, brand/sender impersonation (e.g., lookalike Microsoft 365 domains, free webmail spoofing, `From` vs `Reply-To` mismatches), credential requests, Business Email Compromise (BEC)/gift-card scams, and embedded links.
-- **SMS / Smishing Detection (`POST /api/analyze/sms`)**: Identifies OTP/PIN theft attempts (while avoiding false positives on legitimate *"Do NOT share this OTP"* bank alerts), fake delivery/toll fees, fake prize offers, and shortened links.
-- **Zero-Execution URL Threat Inspection (`POST /api/analyze/url`)**: Inspects URLs purely via static lexical parsing—never opens, fetches, crawls, or resolves DNS for submitted links. Detects raw IP hosts, `@` authority tricks, Punycode/IDN homographs, subdomain brand spoofing, suspicious TLDs, URL shorteners, non-HTTPS links, and executable extensions.
-- **Explainable Risk Scoring (`0–100`)**:
-  - `0–29`: **Low Risk**
-  - `30–59`: **Medium Risk**
-  - `60–100`: **High Risk**
-  - Displays scored indicator reasons and tailored protective recommendations.
-- **Privacy-Safe SQLite Dashboard & History**: Tracks KPI metrics, interactive Canvas charts (Risk Distribution Donut + Channel Breakdown Bar Chart), and anonymized history summaries without storing raw private message text.
+- **Real ML Phishing Classifier (`ml/`)**: Word + character n-gram TF-IDF + 20 cybersecurity lexical features trained with calibrated `LogisticRegression` (`CalibratedClassifierCV`), saved via `joblib` (`models/phishing_model.joblib`), with automatic heuristic fallback if unavailable.
+- **Multi-Channel Scanners**:
+  - **Email Scanner**: Detects sender/domain spoofing, `From`/`Reply-To` mismatches, urgency coercion, credential requests, BEC wire/gift-card lures, and embedded URLs.
+  - **SMS Scanner**: Detects fake prizes, parcel delivery fees, KYC/banking warnings, OTP theft (while preserving legitimate *"Do NOT share this OTP"* bank alerts), and shortened links.
+  - **URL Scanner**: Offline lexical analysis (IP hosts, `@` authority tricks, Punycode/IDN homographs, subdomain spoofing, suspicious TLDs, shorteners, credential paths). Explicitly notes HTTPS encryption alone does not prove site safety.
+  - **QR Scanner**: Upload PNG/JPEG/WEBP/BMP/GIF images (`<= 2 MB`), decode embedded QR payloads in memory via OpenCV, inspect extracted destinations safely, and warn users without ever auto-opening links.
+- **Risk Score vs. Model Confidence**:
+  - **Risk Categories**: `0–30` Low Risk, `31–60` Medium Risk, `61–100` High Risk.
+  - **Model Confidence**: Calibrated ML probability (`%`) for the predicted label, displayed separately from the operational Risk Score (`0–100`).
+- **Suspicious Keyword & URL Highlighting**: Inline `<mark>` highlights for `URGENT`, `VERIFY ACCOUNT`, `CLICK HERE`, `WIN PRIZE`, `OTP`, `PASSWORD`, `ACCOUNT BLOCKED`, `KYC UPDATE`, `CLAIM NOW`, `BANK VERIFICATION`, plus a safeguard preventing single-keyword false positives.
+- **Multilingual UI & Verdicts**: Full runtime switching across **English (`en`)**, **Hindi (`hi`)**, and **Telugu (`te`)** for navigation, dashboard labels, risk categories, recommendations, and error messages.
+- **Security & Privacy Controls**: Per-IP rate limiting (`429`), `64 KB` JSON / `2 MB` QR upload size limits, XSS-safe DOM rendering (zero `innerHTML`), CSP + security headers, optional HTTPS TLS (`SSL_CERTFILE`/`SSL_KEYFILE`), zero raw private message storage, history logging toggle (`POST /api/privacy/settings`), and single/bulk history deletion (`DELETE /api/history`).
+- **11-Section Dashboard**: Overview, Email Scanner, SMS Scanner, URL Scanner, QR Scanner, Scan History, Threat Analytics (with live Confusion Matrix), Security Reports (JSON export + Competitor Analysis), Language Settings, Privacy Settings, and About SafeLink AI.
 
 ---
 
-## Project Architecture
+## 2. Features Requiring External Configuration (Optional / Inactive by Default)
 
-```text
-SafeLink-AI project folder/
-├── main.py                     # Uvicorn local entry point
-├── config.py                   # Environment-driven configuration & security limits
-├── requirements.txt            # Python package dependencies
-├── .env.example                # Safe environment variable template
-├── README.md                   # Complete project & API documentation
-│
-├── frontend/
-│   ├── index.html              # 8-view responsive dark-navy UI
-│   ├── style.css               # Microsoft Fluent-inspired dark theme & layout
-│   └── script.js               # Fetch API client, Canvas charts, XSS-safe DOM rendering
-│
-├── backend/
-│   ├── api.py                  # FastAPI routes, security headers, 64 KB size-limit middleware
-│   ├── analyzer.py             # Validation -> detection -> anonymized storage pipeline
-│   └── database.py             # Privacy-safe SQLite storage manager
-│
-├── ai/
-│   ├── ai_detector.py          # Modular ThreatIntelligenceService + future Azure adapter
-│   ├── phishing_detector.py    # Email & SMS heuristic detection rules
-│   └── url_analyzer.py         # Offline lexical URL extraction & spoofing analyzer
-│
-├── security/
-│   ├── validation.py           # Input sanitization, URL validation, defanging, SHA-256 fingerprinting
-│   └── security_tests.py       # Automated security tests (XSS, SQLi, 413 limits, privacy, zero-network)
-│
-├── tests/
-│   ├── test_detection.py       # Unit tests for detection logic, boundaries, false positives/negatives
-│   └── test_api.py             # FastAPI endpoint & persistence integration tests
-│
-├── presentation/
-│   └── project_details.md      # 10-slide hackathon presentation outline & demo script
-│
-└── static/
-    └── safelink-logo.svg       # Vector brand shield asset
+These integrations are implemented modularly and safely report `not_configured` / `inactive` until you provide credentials in `.env`:
+- **Google Safe Browsing API v4**: Requires `GOOGLE_SAFE_BROWSING_API_KEY`.
+- **VirusTotal API v3**: Requires `VIRUSTOTAL_API_KEY`.
+- **Microsoft Azure & Azure AI Foundry**: Requires `AZURE_AI_ENABLED=true`, `AZURE_AI_ENDPOINT`, `AZURE_AI_DEPLOYMENT`, `AZURE_AI_API_KEY`.
+- **Microsoft Graph / Outlook / Defender / M365**: Requires Azure Entra ID app registration (`MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_DEFENDER_ENABLED`) and official OAuth 2.0 user/admin consent (`Mail.Read`, `ThreatSubmission.ReadWrite`). SafeLink AI never collects user Microsoft passwords.
+- **HTTPS TLS Server Mode**: Requires `SAFELINK_SSL_CERTFILE` and `SAFELINK_SSL_KEYFILE` paths.
+
+---
+
+## 3. Installation & Running Locally (Windows 11 / VS Code)
+
+### Option A: Using Python 3.14 (`py -3.14`)
+```powershell
+cd "C:\Users\manik\Downloads\SafeLink-AI project folder"
+pip install -r requirements.txt   # if packages are not already installed in your Python env
+py -3.14 -m ml.train_model        # optional: re-trains ML model & refreshes evaluation_report.json
+py -3.14 main.py
 ```
 
----
-
-## Installation & Setup (Windows 11 + VS Code)
-
-### Option A: Using Python 3.14 (`py -3.14` if packages are already available)
-1. Open this folder in **Visual Studio Code**.
-2. Verify FastAPI & Uvicorn are available:
-   ```powershell
-   py -3.14 -c "import fastapi, uvicorn; print('Ready')"
-   ```
-3. Run the application:
-   ```powershell
-   py -3.14 main.py
-   ```
-4. Open your browser to `http://127.0.0.1:8000/`.
-
-### Option B: Using a Fresh Virtual Environment
+### Option B: Virtual Environment
 ```powershell
+cd "C:\Users\manik\Downloads\SafeLink-AI project folder"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python -m ml.train_model
 python main.py
 ```
 
-### Optional Environment Variables
-Copy `.env.example` to `.env` if you want to customize host, port, or request limits:
-- `SAFELINK_HOST` (default `127.0.0.1`)
-- `SAFELINK_PORT` (default `8000`)
-- `SAFELINK_MAX_BODY_BYTES` (default `65536`)
-- `AZURE_AI_ENABLED` (default `false` — future Azure AI Foundry adapter remains inactive unless explicitly configured)
+Open **`http://127.0.0.1:8000/`** in your browser. Interactive Swagger docs are at `http://127.0.0.1:8000/api/docs`.
 
 ---
 
-## Project Workflow
+## 4. Dataset & Actual Held-Out Model Evaluation Results
 
-1. **User Input**: User submits an email, SMS, or URL in the web UI (or sends JSON to `/api/analyze/*`).
-2. **Validation & Size Guards**: Middleware enforces a 64 KB HTTP body limit; `security/validation.py` rejects null bytes, control characters, empty strings, oversized fields, and unsafe pseudo-URL schemes (`javascript:`, `data:`, `file:`).
-3. **Offline Threat Analysis**: `ai/phishing_detector.py` and `ai/url_analyzer.py` compute weighted heuristic signals and defang URLs (`hxxps://...`) without making outbound DNS or HTTP requests.
-4. **Scoring & Guidance**: `ai/ai_detector.py` classifies the `0–100` score into Low/Medium/High Risk, constructs a non-sensitive summary, and generates protective next steps.
-5. **Privacy-Safe Persistence**: `backend/database.py` writes only anonymized metadata (score, level, indicator count, categories, one-way SHA-256 fingerprint, UTC timestamp) to `safelink.db`.
+See [data/DATASET.md](data/DATASET.md) for dataset schema and instructions on training with larger corpora.
+Training (`data/train_dataset.csv`, 156 rows) and testing (`data/test_dataset.csv`, 52 rows) sets are strictly disjoint (`0` overlapping texts).
 
----
-
-## API Documentation
-
-Interactive Swagger docs are also available locally at `http://127.0.0.1:8000/api/docs`.
-
-| Method | Endpoint | Purpose | Request Body / Query Params |
-|---|---|---|---|
-| `GET` | `/api/health` | Health check, DB status, and engine transparency flags | None |
-| `POST` | `/api/analyze/email` | Analyze email text, optional subject & sender | `{"content": "...", "subject": "...", "sender": "..."}` |
-| `POST` | `/api/analyze/sms` | Analyze SMS/smishing text | `{"content": "..."}` |
-| `POST` | `/api/analyze/url` | Offline lexical URL threat check | `{"url": "https://..."}` |
-| `GET` | `/api/dashboard` | KPI counts, average score, channel breakdown, recent 8 scans | None |
-| `GET` | `/api/history` | Filtered anonymized analysis logs | `?limit=50&analysis_type=email&risk_level=High%20Risk` |
-
-### Error Response Format
-Validation (`400`), schema (`422`), and oversized body (`413`) errors return consistent JSON without stack traces:
-```json
-{
-  "error": "Validation Error",
-  "detail": "Email content cannot be empty or whitespace only.",
-  "status_code": 400
-}
-```
+**Observed Evaluation Metrics (`models/evaluation_report.json`):**
+- **5-Fold Train CV F1 (mean ± std):** `0.9300 ± 0.0505`
+- **Held-Out Test Accuracy:** `92.31%` (`0.9231`)
+- **Held-Out Precision:** `100.0%` (`1.0000`)
+- **Held-Out Recall:** `84.62%` (`0.8462`)
+- **Held-Out F1-Score:** `91.67%` (`0.9167`)
+- **False-Positive Rate (FPR):** `0.0%` (`0.0000`)
+- **Brier Score:** `0.0499`
+- **Confusion Matrix (`52` test samples):** `TN = 26`, `FP = 0`, `FN = 4`, `TP = 22`
 
 ---
 
-## Database Explanation (Privacy-by-Design)
+## 5. API Endpoints
 
-SQLite (`safelink.db`) contains a single `analysis_history` table:
-- `id`, `analysis_type`, `risk_score`, `risk_level`, `summary`, `indicator_count`, `categories_json`, `urls_count`, `engine_mode`, `content_fingerprint`, `created_at`
-
-**What is NOT stored:**
-- Raw email bodies, SMS contents, sender addresses, passwords, OTP codes, or unmasked URL query parameters are **never** written to SQLite by default.
-- `content_fingerprint` stores a truncated one-way SHA-256 prefix plus character length (e.g., `sha256:9f3a1c82d41e (342 chars)`).
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Health, SQLite, rate-limit, and ML model load status |
+| `POST` | `/api/analyze/email` | Analyze email content, optional sender/subject, language (`en`/`hi`/`te`) |
+| `POST` | `/api/analyze/sms` | Analyze SMS text with KYC/OTP/prize/delivery detection |
+| `POST` | `/api/analyze/url` | Static lexical URL analysis + optional Threat Intel API lookup |
+| `POST` | `/api/analyze/qr` | Multipart image upload -> OpenCV QR decode -> destination analysis |
+| `GET` | `/api/dashboard` | Real SQLite counts, channel breakdown, top categories, recent scans |
+| `GET` | `/api/history` | Filtered anonymized scan history (`limit`, `analysis_type`, `risk_level`) |
+| `DELETE` | `/api/history/{id}` | Delete a single scan summary record |
+| `DELETE` | `/api/history` | Clear all scan history records |
+| `GET` | `/api/model/evaluation` | Actual held-out ML metrics & confusion matrix |
+| `GET` | `/api/integrations/status` | Microsoft & Threat Intelligence API configuration readiness |
+| `GET` / `POST` | `/api/privacy/settings` | Read or toggle anonymized SQLite history logging |
+| `GET` | `/api/reports/summary` | Exportable JSON security & telemetry summary |
 
 ---
 
-## Security Controls Implemented
+## 6. Live Demo Instructions (Fictional Sample Data)
 
-- **Zero-Execution URL Policy**: No `requests`, `httpx`, `urllib.request`, or DNS sockets are ever called during URL or message inspection.
-- **DOM XSS Prevention**: `frontend/script.js` strictly uses `document.createElement` and `textContent` (never `innerHTML`) to render API responses and errors.
-- **HTTP Security Headers**: Enforces `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy`, and `Cache-Control: no-store` on `/api/*`.
-- **Parameterized SQL**: All SQLite queries use `?` parameter binding.
-- **No Sensitive Logging**: Server logs avoid printing submitted email/SMS payloads or URLs.
+1. **Legitimate Email**: Open **Email Scanner** → click **Legitimate Email** → **Analyze Email** → verifies `Low Risk (0–30)`.
+2. **Phishing Email**: Click **Phishing Email (M365)** → **Analyze Email** → shows `High Risk`, ML prediction + calibrated confidence, `<mark>` keyword/URL highlights, and defanged URL (`hxxp://micros0ft-login-verify[.]xyz/...`).
+3. **Suspicious SMS**: Open **SMS Scanner** → click **KYC / OTP Scam** → **Analyze SMS** → flags KYC/OTP theft and `bit.ly` shortener (`High Risk`).
+4. **Legitimate vs. Suspicious URLs**: Open **URL Scanner** → test **Legitimate URL** (`https://learn.microsoft.com/en-us/entra/identity/` → `Low Risk`) and **Suspicious URL** (`http://login.microsoftonline.com.verify-account-auth.xyz/...` → `High Risk`). Never open suspicious URLs in a browser tab.
+5. **QR Code Scan**: Open **QR Scanner** → click **Test Phishing QR Image** (`static/demo_qr_phish.png`) → **Decode & Analyze QR** → shows decoded defanged destination (`hxxp://micros0ft-login-verify[.]xyz/oauth2/signin?qr=demo`), `High Risk`, and safety warning.
+6. **Multilingual Switch**: Switch the topbar selector between **English**, **हिन्दी (Hindi)**, and **తెలుగు (Telugu)** and re-run a scan to see localized UI, risk levels, and recommendations.
 
 ---
 
-## Testing Report
+## 7. Automated Testing Report
 
-Run the complete automated test suite using:
+Run the full test suite (32 tests across 5 test modules):
 ```powershell
-py -3.14 -m unittest tests.test_detection tests.test_api security.security_tests -v
+py -3.14 -m unittest tests.test_ml tests.test_qr tests.test_detection tests.test_api security.security_tests -v
 ```
+Covers ML train/test disjointness, heuristic fallback when model is missing, QR decoding and SVG/corrupted file rejection, single-keyword false-positive guard, Threat Intel API timeout resilience, API endpoints, multilingual responses, privacy toggle/delete, rate limiting (`429`), payload limits (`413`), SQL injection resistance, zero network execution on offline URL/QR scans, and raw SQLite privacy inspection.
 
-Test coverage across **26 automated test cases**:
-- `tests/test_detection.py` (**14 tests**): Normal emails/SMS, M365 phishing, BEC wire/gift-card scams, subtle phishing (false-negative guard), legitimate bank OTP alerts & casual Gmail messages (false-positive guard), fraudulent URLs (subdomain spoofing, raw IP, `@` trick, Punycode/IDN homographs), shorteners, defanged extraction, and `0–29 / 30–59 / 60–100` classification boundaries.
-- `tests/test_api.py` (**5 tests**): Frontend asset serving, `/api/health`, end-to-end `/api/analyze/*`, `/api/dashboard` aggregation, `/api/history` filtering, empty/invalid/malformed JSON handling, and length limits.
-- `security/security_tests.py` (**7 tests**): Security headers, `413 Payload Too Large` body enforcement, null-byte rejection, SQL injection resilience, mocked socket verification proving zero network calls, raw SQLite inspection confirming zero stored private text/tokens, and static check ensuring no unsafe `innerHTML` in `script.js`.
-
----
-
-## Future Scope & Microsoft Ecosystem Roadmap
-
-The following enterprise integrations represent planned future architecture and are **not active in this prototype**:
-1. **Azure AI Foundry**: Semantic LLM classification via `AzureAIFoundryAdapter` (configured via environment variables) to enhance multilingual and zero-day social-engineering detection.
-2. **Microsoft Graph & Outlook Add-in**: Official OAuth 2.0 delegated permissions with user/admin consent (never asking users for passwords directly) to surface SafeLink risk cards directly in Outlook.
-3. **Microsoft Entra ID**: Enterprise SSO and correlation with anomalous sign-in telemetry.
-4. **Microsoft Defender for Office 365**: Escalating user-reported threats and anonymized indicators to SOC triage queues.
+See [docs/architecture.md](docs/architecture.md) for the full system architecture diagram and [presentation/project_details.md](presentation/project_details.md) for the hackathon presentation outline.

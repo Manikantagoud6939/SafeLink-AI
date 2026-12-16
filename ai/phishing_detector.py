@@ -1,8 +1,7 @@
-"""Heuristic phishing and SMS scam detection rules.
+"""Heuristic phishing, SMS scam, and suspicious keyword highlighting rules.
 
-Important Transparency Note:
-This module performs deterministic, explainable rule-based and weighted pattern
-analysis. It does NOT claim to be a trained machine-learning model.
+Combines explainable email/SMS threat indicators with exact character-span
+keyword/URL highlighting and a single-keyword false-positive safeguard.
 """
 
 from __future__ import annotations
@@ -24,11 +23,13 @@ _URGENCY_PATTERNS = [
     r"\bfinal\s+(?:warning|notice|reminder)\b",
     r"\bwithin\s+\d+\s+(?:hour|hours|minute|minutes|min)\b",
     r"\bexpires?\s+(?:today|soon|in\s+\d+)\b",
-    r"\baccount\s+(?:will\s+be\s+|has\s+been\s+)?(?:suspended|locked|terminated|disabled|closed|deactivated)\b",
+    r"\baccount\s+(?:will\s+be\s+|has\s+been\s+)?(?:suspended|locked|terminated|disabled|closed|deactivated|blocked)\b",
     r"\bfailure\s+to\s+comply\b",
     r"\bunusual\s+sign[- ]in\b",
     r"\bunauthorized\s+(?:login|access|activity)\b",
     r"\bprevent\s+(?:closure|suspension|lock)\b",
+    r"\bतत्काल\b",
+    r"\bఅత్యవసర\b",
 ]
 
 # Credential & Sensitive Data Harvesting
@@ -42,16 +43,18 @@ _CREDENTIAL_PATTERNS = [
     r"\bunlock\s+(?:your\s+)?account\b",
     r"\bre-?authenticate\b",
     r"\bmfa\s+(?:code|reset|verification)\b",
-    r"\bmailbox\s+(?:quota|full|blocked|lock)\b",
+    r"\bmailbox\s+(?:quota|full|blocked|lock|deactivation)\b",
 ]
 
 # Financial / BEC / Gift Card Lures
 _BEC_SCAM_PATTERNS = [
     r"\bwire\s+transfer\b",
+    r"\bplease\s+wire\b",
     r"\bgift\s+cards?\b",
     r"\bapple\s+(?:gift|card)\b",
     r"\bgoogle\s+play\s+card\b",
     r"\bupdated\s+bank\s+(?:account|details)\b",
+    r"\bnew\s+vendor\s+bank\b",
     r"\bkeep\s+this\s+confidential\b",
     r"\bin\s+a\s+(?:board\s+)?meeting\s+and\s+cannot\s+take\s+calls\b",
     r"\burgent\s+invoice\b",
@@ -69,7 +72,7 @@ _GENERIC_LURE_PATTERNS = [
 # Brand Impersonation Keywords in Message Text
 _BRAND_MENTION_RE = re.compile(
     r"\b(microsoft(?:\s+365)?|office\s*365|outlook|onedrive|sharepoint|entra|azure|"
-    r"paypal|amazon|apple|netflix|bank|irs|usps|fedex|dhl)\b",
+    r"paypal|amazon|apple|netflix|bank|irs|usps|fedex|dhl|sbi|hdfc|icici|paytm)\b",
     re.IGNORECASE,
 )
 
@@ -78,8 +81,10 @@ _SMS_OTP_THEFT_PATTERNS = [
     r"\breply\s+with\s+(?:your\s+)?(?:6-digit\s+|verification\s+|security\s+)?(?:otp|code|pin)\b",
     r"\bshare\s+(?:your\s+)?(?:otp|verification\s+code|pin|passcode)\b",
     r"\bsend\s+(?:us\s+|back\s+)?(?:the\s+)?(?:otp|verification\s+code|pin)\b",
-    r"\bconfirm\s+(?:your\s+)?(?:otp|pin|passcode)\b",
-    r"\benter\s+(?:your\s+)?(?:otp|pin|verification\s+code)\s+(?:at|here|below)\b",
+    r"\bconfirm\s+(?:your\s+)?(?:otp|pin|passcode|debit\s+card\s+pin)\b",
+    r"\benter\s+(?:your\s+)?(?:otp|pin|verification\s+code|passcode)\s+(?:at|here|below)\b",
+    r"\bओटीपी\s+(?:साझा|दर्ज)\b",
+    r"\bOTP\s+షేర్\b",
 ]
 
 # Protective legitimate OTP disclaimer (reduces false positives on real bank OTP alerts)
@@ -89,11 +94,12 @@ _PROTECTIVE_OTP_RE = re.compile(
 )
 
 _SMS_OFFER_PRIZE_PATTERNS = [
-    r"\b(?:won|winner|selected\s+for)\s+(?:a\s+)?(?:free|cash|prize|lottery|iphone|gift|reward)\b",
-    r"\bclaim\s+your\s+(?:prize|reward|refund|rebate|gift|bonus)\b",
+    r"\b(?:won|winner|selected\s+for)\s+(?:a\s+)?(?:free|cash|prize|lottery|iphone|gift|reward|voucher)\b",
+    r"\bclaim\s+your\s+(?:prize|reward|refund|rebate|gift|bonus|cash)\b",
+    r"\bclaim\s+(?:now|cash\s+prize)\b",
     r"\btax\s+refund\b",
     r"\bunclaimed\s+(?:funds|prize|package|refund)\b",
-    r"\bfree\s+(?:gift|reward|bonus)\b",
+    r"\bfree\s+(?:gift|reward|bonus|reward\s+points)\b",
 ]
 
 _SMS_PAYMENT_DELIVERY_PATTERNS = [
@@ -102,8 +108,18 @@ _SMS_PAYMENT_DELIVERY_PATTERNS = [
     r"\b(?:customs|redelivery|shipping)\s+fee\b",
     r"\baddress\s+(?:incomplete|missing|invalid)\b",
     r"\bpay\s+(?:now|immediately|within)\b",
-    r"\baccount\s+(?:is\s+)?(?:temporarily\s+)?locked\b",
+    r"\baccount\s+(?:is\s+)?(?:temporarily\s+)?(?:locked|blocked)\b",
     r"\bprevent\s+(?:closure|suspension)\b",
+]
+
+_SMS_KYC_BANKING_PATTERNS = [
+    r"\bkyc\s+(?:update|warning|expired|pending|verification)\b",
+    r"\b(?:update|complete)\s+(?:pan|aadhaar|kyc)\b",
+    r"\bbank\s+verification\b",
+    r"\baccount\s+(?:blocked|suspended|deactivated)\b",
+    r"\breactivate\s+(?:your\s+)?(?:account|banking|card)\b",
+    r"केवाईसी",
+    r"కేవైసీ",
 ]
 
 _FREE_WEBMAIL_DOMAINS = {
@@ -120,9 +136,100 @@ _FREE_WEBMAIL_DOMAINS = {
 
 _EMAIL_ADDRESS_RE = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 
+# Suspicious keywords for UI highlighting (Requirement 5)
+_HIGHLIGHT_KEYWORD_SPECS: list[tuple[str, str, str]] = [
+    (r"\bURGENT\b", "URGENT", "Urgency"),
+    (r"\bVERIFY\s+ACCOUNT\b", "VERIFY ACCOUNT", "Credential Request"),
+    (r"\bCLICK\s+HERE\b", "CLICK HERE", "Call to Action"),
+    (r"\bWIN\s+PRIZE\b|\bWON\s+A\b|\bWINNER\b", "WIN PRIZE", "Fake Offer"),
+    (r"\bOTP\b|ओटीपी|ఓటీపీ", "OTP", "Credential / OTP"),
+    (r"\bPASSWORD\b|\bPASSCODE\b", "PASSWORD", "Credential / Password"),
+    (r"\bACCOUNT\s+BLOCKED\b|\bACCOUNT\s+SUSPENDED\b|\bACCOUNT\s+LOCKED\b", "ACCOUNT BLOCKED", "Account Threat"),
+    (r"\bKYC\s+UPDATE\b|\bKYC\b|केवाईसी|కేవైసీ", "KYC UPDATE", "KYC Fraud"),
+    (r"\bCLAIM\s+NOW\b", "CLAIM NOW", "Fake Offer"),
+    (r"\bBANK\s+VERIFICATION\b", "BANK VERIFICATION", "Banking Scam"),
+    (r"\bWIRE\s+TRANSFER\b|\bGIFT\s+CARDS?\b", "FINANCIAL LURE", "Financial Fraud"),
+    (r"\bIMMEDIATELY\b|\bACTION\s+REQUIRED\b|\bFINAL\s+WARNING\b", "IMMEDIATE PRESSURE", "Urgency"),
+]
+
+_URL_SPAN_RE = re.compile(
+    r"(?:(?:https?|hxxps?)://|www\.)(?:\[\.\]|[^\s<>\"'\[\]])+",
+    re.IGNORECASE,
+)
+
+
+def extract_keyword_highlights(text: str, url_analyses: list[dict] | None = None) -> dict:
+    """Locate suspicious keyword and URL character spans for safe UI highlighting."""
+    if not text:
+        return {"highlighted_keywords": [], "highlighted_urls": []}
+
+    keyword_spans: list[dict] = []
+    keyword_summary: dict[str, dict] = {}
+
+    for pattern, label, category in _HIGHLIGHT_KEYWORD_SPECS:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            start, end = match.start(), match.end()
+            matched_text = match.group(0)
+            keyword_spans.append(
+                {
+                    "start": start,
+                    "end": end,
+                    "text": matched_text,
+                    "label": label,
+                    "category": category,
+                }
+            )
+            if label not in keyword_summary:
+                keyword_summary[label] = {
+                    "keyword": label,
+                    "category": category,
+                    "count": 0,
+                    "examples": [],
+                }
+            keyword_summary[label]["count"] += 1
+            if matched_text not in keyword_summary[label]["examples"]:
+                keyword_summary[label]["examples"].append(matched_text)
+
+    # Sort and deduplicate overlapping keyword spans (keep longest)
+    keyword_spans.sort(key=lambda s: (s["start"], -(s["end"] - s["start"])))
+    non_overlapping_kw: list[dict] = []
+    last_end = -1
+    for span in keyword_spans:
+        if span["start"] >= last_end:
+            non_overlapping_kw.append(span)
+            last_end = span["end"]
+
+    # Locate URL spans in text and attach URL risk explanations
+    url_map = {u.get("defanged_url"): u for u in (url_analyses or [])}
+    url_spans: list[dict] = []
+    for match in _URL_SPAN_RE.finditer(text):
+        raw = match.group(0).rstrip(".,;:!?\"')")
+        actual_end = match.start() + len(raw)
+        normalized = re.sub(r"^hxxps://", "https://", raw, flags=re.IGNORECASE)
+        normalized = re.sub(r"^hxxp://", "http://", normalized, flags=re.IGNORECASE).replace("[.]", ".")
+        if normalized.lower().startswith("www."):
+            normalized = "http://" + normalized
+        analysis = analyze_url(normalized)
+        matched_report = url_map.get(analysis["defanged_url"], analysis)
+        url_spans.append(
+            {
+                "start": match.start(),
+                "end": actual_end,
+                "defanged_url": matched_report["defanged_url"],
+                "risk_score": matched_report["risk_score"],
+                "risk_level": matched_report["risk_level"],
+                "flags": matched_report.get("flags", []),
+            }
+        )
+
+    return {
+        "highlighted_keywords": list(keyword_summary.values()),
+        "keyword_spans": non_overlapping_kw,
+        "highlighted_urls": url_spans,
+    }
+
 
 def _count_pattern_hits(patterns: list[str], text: str) -> list[str]:
-    """Return unique regex pattern descriptions/snippets that matched."""
     hits: list[str] = []
     for pat in patterns:
         match = re.search(pat, text, re.IGNORECASE)
@@ -132,7 +239,6 @@ def _count_pattern_hits(patterns: list[str], text: str) -> list[str]:
 
 
 def _extract_inline_headers(content: str, explicit_sender: str, explicit_subject: str) -> tuple[str, str, str]:
-    """Extract optional From / Reply-To / Subject headers if pasted into the email body."""
     sender = explicit_sender
     subject = explicit_subject
     reply_to = ""
@@ -180,18 +286,18 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
     # 1. Sender & Brand Impersonation Checks
     sender_domain = _extract_domain_from_email(resolved_sender)
     reply_to_domain = _extract_domain_from_email(reply_to)
-    header_brand_mentions = _BRAND_MENTION_RE.findall(
-        f"{resolved_sender} {resolved_subject}"
-    )
+    header_brand_mentions = _BRAND_MENTION_RE.findall(f"{resolved_sender} {resolved_subject}")
     body_brand_mentions = _BRAND_MENTION_RE.findall(content[:600])
     unique_header_brands = sorted({b.strip() for b in header_brand_mentions})
     unique_brands = sorted({b.strip() for b in (header_brand_mentions + body_brand_mentions)})
 
+    sender_flagged = False
     if sender_domain:
         reg_sender_domain = get_registered_domain(sender_domain)
         sender_tld = sender_domain.rsplit(".", 1)[-1] if "." in sender_domain else ""
 
         if sender_tld in SUSPICIOUS_TLDS:
+            sender_flagged = True
             add_reason(
                 "Sender Anomaly",
                 f"Suspicious sender domain (.{sender_tld})",
@@ -200,10 +306,9 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 26,
             )
 
-        # Lookalike or brand mismatch in sender
         if unique_brands and reg_sender_domain not in TRUSTED_DOMAINS:
-            # Check if sender header/subject claims an official brand from free webmail
             if reg_sender_domain in _FREE_WEBMAIL_DOMAINS and unique_header_brands:
+                sender_flagged = True
                 add_reason(
                     "Brand Impersonation",
                     "Official brand claimed from free webmail address",
@@ -213,8 +318,9 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 )
             elif any(
                 key in sender_domain
-                for key in ("micros0ft", "rnicrosoft", "0utlook", "verify", "security-alert", "support")
+                for key in ("micros0ft", "microsft", "rnicrosoft", "0utlook", "verify", "security-alert", "support")
             ):
+                sender_flagged = True
                 add_reason(
                     "Brand Impersonation",
                     "Lookalike or deceptive sender domain",
@@ -224,6 +330,7 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 )
 
     if sender_domain and reply_to_domain and get_registered_domain(sender_domain) != get_registered_domain(reply_to_domain):
+        sender_flagged = True
         add_reason(
             "Header Mismatch",
             "From and Reply-To domains do not match",
@@ -288,8 +395,8 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
         max_url = max(url_results, key=lambda item: item["risk_score"])
         max_url_score = max_url["risk_score"]
 
-        if max_url_score >= 30:
-            sev = "high" if max_url_score >= 60 else "medium"
+        if max_url_score >= 31:
+            sev = "high" if max_url_score >= 61 else "medium"
             contrib = min(38, round(max_url_score * 0.5))
             add_reason(
                 "Embedded URL Risk",
@@ -299,11 +406,10 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
                 contrib,
             )
         elif all(u["is_trusted_domain"] and u["uses_https"] for u in url_results) and not cred_hits and not bec_hits:
-            # Benign context damping when only verified official HTTPS links appear
-            if score > 0 and score <= 20:
+            if score > 0 and score <= 24:
                 score = max(0, score - 6)
 
-    # 7. Co-occurrence Risk Amplifier (Urgency + Credential/Link)
+    # 7. Co-occurrence Risk Amplifier
     if urgency_hits and (cred_hits or max_url_score >= 45):
         add_reason(
             "Compound Threat Pattern",
@@ -313,16 +419,29 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
             14,
         )
 
+    # Single-keyword safeguard: never classify purely on 1 isolated keyword without URL/sender/BEC context
+    highlights = extract_keyword_highlights(combined_text, url_results)
+    kw_count = sum(item["count"] for item in highlights["highlighted_keywords"])
+    if (
+        kw_count <= 1
+        and not sender_flagged
+        and not bec_hits
+        and max_url_score < 31
+        and score > 25
+    ):
+        score = 25
+
     final_score = max(0, min(100, score))
     return {
         "risk_score": final_score,
         "reasons": reasons,
         "urls_analyzed": url_results,
+        "highlights": highlights,
     }
 
 
 def detect_sms_scam(content: str) -> dict:
-    """Analyze an SMS message for smishing, OTP theft, fake offers, and fraudulent URLs."""
+    """Analyze an SMS message for smishing, OTP theft, KYC scams, fake offers, and URLs."""
     score = 0
     reasons: list[dict] = []
 
@@ -352,8 +471,7 @@ def detect_sms_scam(content: str) -> dict:
             36,
         )
     elif re.search(r"\b(?:otp|passcode|pin)\b", content, re.IGNORECASE) and not has_protective_otp_notice:
-        # Mild mention without protective "do not share" notice
-        if re.search(r"\b(?:verify|confirm|blocked|locked|click)\b", content, re.IGNORECASE):
+        if re.search(r"\b(?:verify|confirm|blocked|locked|click|http)\b", content, re.IGNORECASE):
             add_reason(
                 "OTP / Credential Theft",
                 "Sensitive OTP/PIN verification lure",
@@ -362,7 +480,18 @@ def detect_sms_scam(content: str) -> dict:
                 22,
             )
 
-    # 2. Fake Offers / Prizes / Tax Refunds
+    # 2. KYC / Banking Fraud Indicators
+    kyc_hits = _count_pattern_hits(_SMS_KYC_BANKING_PATTERNS, content)
+    if kyc_hits:
+        add_reason(
+            "KYC / Banking Fraud",
+            "Banking or KYC account-block threat",
+            f"Detected KYC/banking threat language ({', '.join(kyc_hits[:3])}).",
+            "high",
+            28,
+        )
+
+    # 3. Fake Offers / Prizes / Tax Refunds
     offer_hits = _count_pattern_hits(_SMS_OFFER_PRIZE_PATTERNS, content)
     if offer_hits:
         add_reason(
@@ -373,7 +502,7 @@ def detect_sms_scam(content: str) -> dict:
             30,
         )
 
-    # 3. Fraudulent Delivery / Toll / Payment Requests
+    # 4. Fraudulent Delivery / Toll / Payment Requests
     payment_hits = _count_pattern_hits(_SMS_PAYMENT_DELIVERY_PATTERNS, content)
     if payment_hits:
         pts = min(36, 24 + (len(payment_hits) - 1) * 6)
@@ -385,7 +514,7 @@ def detect_sms_scam(content: str) -> dict:
             pts,
         )
 
-    # 4. Urgency Cues
+    # 5. Urgency Cues
     urgency_hits = _count_pattern_hits(_URGENCY_PATTERNS, content)
     if urgency_hits:
         add_reason(
@@ -396,25 +525,40 @@ def detect_sms_scam(content: str) -> dict:
             16,
         )
 
-    # 5. Embedded URLs in SMS
+    # 6. Embedded URLs in SMS
     urls = extract_urls(content)
     url_results = [analyze_url(u) for u in urls]
+    max_url_score = 0
     if url_results:
         max_url = max(url_results, key=lambda item: item["risk_score"])
-        if max_url["risk_score"] >= 25:
-            sev = "high" if max_url["risk_score"] >= 55 else "medium"
-            pts = min(38, round(max_url["risk_score"] * 0.6))
+        max_url_score = max_url["risk_score"]
+        if max_url_score >= 25:
+            sev = "high" if max_url_score >= 61 else "medium"
+            pts = min(38, round(max_url_score * 0.6))
             add_reason(
                 "Suspicious SMS Link",
                 f"Risky or shortened link in SMS ({max_url['domain']})",
-                f"Link scored {max_url['risk_score']}/100: {'; '.join(max_url['flags'][:3])}.",
+                f"Link scored {max_url_score}/100: {'; '.join(max_url['flags'][:3])}.",
                 sev,
                 pts,
             )
+
+    # Single-keyword safeguard: prevent single isolated keyword without URL/compound cues from exceeding Low Risk
+    highlights = extract_keyword_highlights(content, url_results)
+    kw_count = sum(item["count"] for item in highlights["highlighted_keywords"])
+    if (
+        kw_count <= 1
+        and len(reasons) <= 1
+        and not otp_hits
+        and max_url_score < 31
+        and score > 25
+    ):
+        score = 25
 
     final_score = max(0, min(100, score))
     return {
         "risk_score": final_score,
         "reasons": reasons,
         "urls_analyzed": url_results,
+        "highlights": highlights,
     }

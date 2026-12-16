@@ -1,11 +1,14 @@
-"""Input validation and safe text/URL sanitization utilities for SafeLink AI."""
+"""Input validation, QR upload checks, and safe sanitization for SafeLink AI."""
 
 from __future__ import annotations
 
 import hashlib
 import ipaddress
 import re
+from io import BytesIO
 from urllib.parse import urlparse
+
+from PIL import Image, UnidentifiedImageError
 
 
 class SafeLinkValidationError(ValueError):
@@ -15,6 +18,19 @@ class SafeLinkValidationError(ValueError):
 _DISALLOWED_CONTROL_RE = re.compile(r"[\x01-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _DISALLOWED_SCHEMES = {"javascript", "data", "vbscript", "file", "about", "blob"}
 _ALLOWED_SCHEMES = {"http", "https"}
+_ALLOWED_QR_FORMATS = {"PNG", "JPEG", "WEBP", "BMP", "GIF"}
+_ALLOWED_QR_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+SUPPORTED_LANGUAGES = {"en", "hi", "te"}
+
+
+def validate_language(lang: str | None) -> str:
+    """Normalize and validate requested UI/response language ('en', 'hi', 'te')."""
+    if not lang:
+        return "en"
+    cleaned = str(lang).strip().lower().split("-")[0]
+    if cleaned in SUPPORTED_LANGUAGES:
+        return cleaned
+    return "en"
 
 
 def sanitize_text(
@@ -23,10 +39,7 @@ def sanitize_text(
     max_length: int,
     required: bool = True,
 ) -> str:
-    """Validate and sanitize text input without mutating benign punctuation.
-
-    Rejects non-strings, null bytes, empty required values, and oversized strings.
-    """
+    """Validate and sanitize text input without mutating benign punctuation."""
     if value is None:
         if required:
             raise SafeLinkValidationError(f"{field_name} is required and cannot be empty.")
@@ -58,9 +71,7 @@ def validate_url_input(value: object, max_length: int = 2048) -> str:
     if re.search(r"\s", cleaned):
         raise SafeLinkValidationError("URL must not contain spaces or line breaks.")
 
-    # Check explicit scheme if present
     scheme_match = re.match(r"^([a-zA-Z][a-zA-Z0-9+.-]*):", cleaned)
-    has_scheme = False
     candidate = cleaned
 
     if scheme_match:
@@ -75,14 +86,12 @@ def validate_url_input(value: object, max_length: int = 2048) -> str:
             )
         if not cleaned.lower().startswith(f"{scheme}://"):
             raise SafeLinkValidationError("Invalid URL syntax after scheme.")
-        has_scheme = True
     else:
-        # Allow domain-only inputs like "bit.ly/demo" for inspection
         candidate = f"http://{cleaned}"
 
     try:
         parsed = urlparse(candidate)
-        _ = parsed.port  # Validates port range 0..65535
+        _ = parsed.port
     except ValueError as exc:
         raise SafeLinkValidationError(f"Invalid URL structure: {exc}") from exc
 
@@ -95,7 +104,61 @@ def validate_url_input(value: object, max_length: int = 2048) -> str:
             "Invalid URL: host must be a valid domain name or IP address."
         )
 
-    return cleaned if has_scheme else cleaned
+    return cleaned
+
+
+def validate_qr_image_bytes(
+    data: bytes,
+    filename: str | None = None,
+    max_bytes: int = 2 * 1024 * 1024,
+    max_pixels: int = 4096 * 4096,
+) -> Image.Image:
+    """Validate uploaded QR image bytes safely against size, format, and pixel bombs."""
+    if not data:
+        raise SafeLinkValidationError("Uploaded QR image file is empty.")
+
+    if len(data) > max_bytes:
+        raise SafeLinkValidationError(
+            f"QR image exceeds maximum allowed size of {max_bytes // (1024 * 1024)} MB."
+        )
+
+    if filename:
+        lower_name = filename.lower()
+        dot_idx = lower_name.rfind(".")
+        ext = lower_name[dot_idx:] if dot_idx != -1 else ""
+        if ext and ext not in _ALLOWED_QR_EXTENSIONS:
+            raise SafeLinkValidationError(
+                "Unsupported file extension. Upload PNG, JPG, JPEG, WEBP, BMP, or GIF."
+            )
+
+    # Guard against SVG/HTML masquerading as an image
+    head_sample = data[:256].lstrip().lower()
+    if head_sample.startswith(b"<svg") or head_sample.startswith(b"<?xml") or b"<script" in head_sample:
+        raise SafeLinkValidationError("SVG or XML payloads are not permitted for QR image uploads.")
+
+    old_max_pixels = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = max_pixels
+    try:
+        with Image.open(BytesIO(data)) as img:
+            img_format = (img.format or "").upper()
+            if img_format not in _ALLOWED_QR_FORMATS:
+                raise SafeLinkValidationError(
+                    f"Unsupported image format '{img_format or 'unknown'}'. Use PNG, JPEG, WEBP, BMP, or GIF."
+                )
+            width, height = img.size
+            if width < 16 or height < 16:
+                raise SafeLinkValidationError("Uploaded image dimensions are too small to contain a QR code.")
+            if width * height > max_pixels:
+                raise SafeLinkValidationError("Uploaded image resolution exceeds safe processing limits.")
+            # Verify integrity and decode cleanly into RGB
+            loaded = img.convert("RGB")
+            return loaded
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
+        if isinstance(exc, SafeLinkValidationError):
+            raise
+        raise SafeLinkValidationError("Invalid or corrupted image file uploaded.") from exc
+    finally:
+        Image.MAX_IMAGE_PIXELS = old_max_pixels
 
 
 def _is_valid_host(hostname: str) -> bool:

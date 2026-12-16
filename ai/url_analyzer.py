@@ -399,7 +399,7 @@ def analyze_url(raw_url: str) -> dict:
             f"URL shortener detected ({registered_domain})",
             "Shortened links conceal the true destination domain until clicked, increasing phishing risk.",
             "medium",
-            30,
+            32,
         )
     elif registered_domain in OFFICIAL_SHORTENERS:
         is_shortened = True
@@ -514,20 +514,31 @@ def analyze_url(raw_url: str) -> dict:
             35,
         )
 
-    # Clamp score 0..100
+    # Explicit HTTPS warning when suspicious indicators exist (HTTPS alone != safe)
+    if uses_https and score > 0 and not trusted:
+        flags.append("HTTPS encrypts transit only — does not verify domain legitimacy")
+
+    # Clamp score 0..100 (0-30 Low Risk, 31-60 Medium Risk, 61-100 High Risk)
     final_score = max(0, min(100, score))
-    if final_score >= 60:
+    if final_score >= 61:
         risk_level = "High Risk"
-    elif final_score >= 30:
+    elif final_score >= 31:
         risk_level = "Medium Risk"
     else:
         risk_level = "Low Risk"
+
+    https_note = (
+        "HTTPS enabled (encrypts connection, does not guarantee site legitimacy)"
+        if uses_https
+        else "HTTPS not enabled (unencrypted connection)"
+    )
 
     return {
         "defanged_url": defang_url(cleaned),
         "domain": hostname or "unknown",
         "registered_domain": registered_domain or "unknown",
         "uses_https": uses_https,
+        "https_note": https_note,
         "is_shortened": is_shortened,
         "is_trusted_domain": trusted,
         "risk_score": final_score,

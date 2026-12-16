@@ -1,7 +1,8 @@
 """Configuration module for SafeLink AI.
 
 Loads settings safely from environment variables with secure local defaults.
-No external credentials are hardcoded or required to run locally.
+Supports optional HTTPS configuration, rate limiting, ML model paths,
+external threat-intelligence APIs, and Microsoft integration placeholders.
 """
 
 from __future__ import annotations
@@ -18,25 +19,43 @@ class Settings:
     """Application settings resolved from environment variables."""
 
     APP_NAME: str = "SafeLink AI"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "2.0.0"
     APP_DESCRIPTION: str = (
-        "AI-Powered Phishing, Scam and Cyber Threat Detection Platform"
+        "AI/ML-Powered Phishing, Scam, URL, and QR Threat Detection Platform"
     )
 
     HOST: str = os.getenv("SAFELINK_HOST", "127.0.0.1")
     PORT: int = int(os.getenv("SAFELINK_PORT", "8000"))
     DEBUG: bool = os.getenv("SAFELINK_DEBUG", "false").lower() == "true"
 
+    # Optional HTTPS TLS configuration (for production or local self-signed TLS)
+    SSL_CERTFILE: str = os.getenv("SAFELINK_SSL_CERTFILE", "")
+    SSL_KEYFILE: str = os.getenv("SAFELINK_SSL_KEYFILE", "")
+
     # Paths
     FRONTEND_DIR: Path = BASE_DIR / "frontend"
     STATIC_DIR: Path = BASE_DIR / "static"
+    DATA_DIR: Path = BASE_DIR / "data"
+    MODELS_DIR: Path = BASE_DIR / "models"
+    ML_MODEL_PATH: Path = Path(
+        os.getenv("SAFELINK_ML_MODEL_PATH", str(MODELS_DIR / "phishing_model.joblib"))
+    )
+    ML_EVAL_REPORT_PATH: Path = Path(
+        os.getenv("SAFELINK_ML_EVAL_PATH", str(MODELS_DIR / "evaluation_report.json"))
+    )
     DB_PATH: Path = Path(
         os.getenv("SAFELINK_DB_PATH", str(BASE_DIR / "safelink.db"))
     )
 
     # Security & request limits
     MAX_REQUEST_BODY_BYTES: int = int(
-        os.getenv("SAFELINK_MAX_BODY_BYTES", str(64 * 1024))  # 64 KB
+        os.getenv("SAFELINK_MAX_BODY_BYTES", str(64 * 1024))  # 64 KB for JSON requests
+    )
+    MAX_QR_IMAGE_BYTES: int = int(
+        os.getenv("SAFELINK_MAX_QR_BYTES", str(2 * 1024 * 1024))  # 2 MB for QR uploads
+    )
+    MAX_QR_IMAGE_PIXELS: int = int(
+        os.getenv("SAFELINK_MAX_QR_PIXELS", str(4096 * 4096))
     )
     MAX_EMAIL_CHARS: int = int(os.getenv("SAFELINK_MAX_EMAIL_CHARS", "20000"))
     MAX_SMS_CHARS: int = int(os.getenv("SAFELINK_MAX_SMS_CHARS", "2000"))
@@ -44,24 +63,40 @@ class Settings:
     MAX_SUBJECT_CHARS: int = int(os.getenv("SAFELINK_MAX_SUBJECT_CHARS", "300"))
     MAX_SENDER_CHARS: int = int(os.getenv("SAFELINK_MAX_SENDER_CHARS", "320"))
 
-    # CORS origins for local dev
+    # Rate Limiting (per client IP per minute on analysis endpoints)
+    RATE_LIMIT_ENABLED: bool = (
+        os.getenv("SAFELINK_RATE_LIMIT_ENABLED", "true").lower() == "true"
+    )
+    RATE_LIMIT_PER_MINUTE: int = int(
+        os.getenv("SAFELINK_RATE_LIMIT_PER_MIN", "60")
+    )
+
+    # CORS origins
     ALLOWED_ORIGINS: list[str] = [
         origin.strip()
         for origin in os.getenv(
             "SAFELINK_ALLOWED_ORIGINS",
-            "http://127.0.0.1:8000,http://localhost:8000",
+            "http://127.0.0.1:8000,http://localhost:8000,https://127.0.0.1:8000,https://localhost:8000",
         ).split(",")
         if origin.strip()
     ]
 
-    # Optional future Azure AI Foundry integration (disabled by default)
-    AZURE_AI_ENABLED: bool = (
-        os.getenv("AZURE_AI_ENABLED", "false").lower() == "true"
+    # Optional External Threat Intelligence APIs (inactive unless keys provided)
+    THREAT_INTEL_TIMEOUT_SEC: float = float(
+        os.getenv("SAFELINK_THREAT_INTEL_TIMEOUT", "3.5")
     )
+    GOOGLE_SAFE_BROWSING_API_KEY: str = os.getenv("GOOGLE_SAFE_BROWSING_API_KEY", "")
+    VIRUSTOTAL_API_KEY: str = os.getenv("VIRUSTOTAL_API_KEY", "")
+
+    # Optional Microsoft Ecosystem Integration (disabled by default; uses official OAuth/MSAL when enabled)
+    AZURE_AI_ENABLED: bool = os.getenv("AZURE_AI_ENABLED", "false").lower() == "true"
     AZURE_AI_ENDPOINT: str = os.getenv("AZURE_AI_ENDPOINT", "")
     AZURE_AI_DEPLOYMENT: str = os.getenv("AZURE_AI_DEPLOYMENT", "")
-    # Never expose or log API keys
     AZURE_AI_API_KEY: str = os.getenv("AZURE_AI_API_KEY", "")
+
+    MS_GRAPH_TENANT_ID: str = os.getenv("MS_GRAPH_TENANT_ID", "")
+    MS_GRAPH_CLIENT_ID: str = os.getenv("MS_GRAPH_CLIENT_ID", "")
+    MS_DEFENDER_ENABLED: bool = os.getenv("MS_DEFENDER_ENABLED", "false").lower() == "true"
 
 
 settings = Settings()

@@ -1,0 +1,157 @@
+id,channel,label,text
+1,email,1,Subject: URGENT Microsoft 365 Password Expiry. Your account will be suspended within 2 hours unless you verify your password at http://micros0ft-login-verify.xyz/signin
+2,email,1,"Dear User, unusual sign-in detected on your Outlook mailbox. Confirm your credentials and MFA code immediately to avoid suspension: http://outlook-auth-check.top/login"
+3,email,1,From: IT Helpdesk <support@rnicrosoft-desk.xyz> Subject: Action Required. Click here to re-authenticate your Office 365 account before deactivation today.
+4,email,1,Final Warning: Your corporate mailbox quota is full. Verify account password now at https://mail-quota-unlock.click/webmail
+5,email,1,"Hi, I am in a board meeting and cannot take calls. Please process an urgent wire transfer of $18,500 to our updated bank account today. Keep this confidential."
+6,email,1,Urgent Invoice Overdue: Kindly click the link below to confirm payment and avoid late penalty http://vendor-billing-portal.icu/pay
+7,email,1,Your PayPal account has been limited due to suspicious login activity. Update your billing card and password within 24 hours: http://paypa1-resolution.xyz/verify
+8,email,1,Security Notice: Unauthorized access from Russia detected on your Microsoft Entra account. Reset your password here http://entra-id-reset.support/auth
+9,email,1,"Dear Valued Customer, your Amazon Prime billing failed. Confirm credit card details immediately or your account will be closed http://amazon-billing-check.top/update"
+10,email,1,Please purchase 6 Apple gift cards urgently for a client surprise and email the scratch codes back to me right away.
+11,email,1,Microsoft Account Team: Verify your identity immediately. Failure to comply will lock OneDrive access http://onedrive-share-verify.gq/login
+12,email,1,Apple ID Locked! We noticed an unrecognized sign-in. Unlock your account at http://appleid-security-alert.cf/verify
+13,email,1,HR Payroll Update: Re-enter your employee login and bank routing details to receive this month's salary http://hr-payroll-portal.work/login
+14,email,1,Your Google Workspace admin requires immediate verification. Enter your password and 2FA code at http://gsuite-verify-now.xyz/auth
+15,email,1,Netflix Billing Alert: Your membership is suspended. Click here to update payment method http://netflix-renew-billing.buzz/card
+16,email,1,"From: Bank Security <alerts@gmail.com> Subject: Bank Verification Required. Your checking account is blocked, verify PIN and password immediately."
+17,email,1,SharePoint Document Shared With You: Confidential Bonus Sheet. Sign in with Office365 credentials at http://sharepoint-doc-auth.top/view
+18,email,1,Docusign Alert: You have an urgent wire contract waiting. Login with your Microsoft email password http://docusign-viewer-auth.xyz/sign
+19,email,1,Account Suspended Notice: Confirm your social security number and banking login to restore access immediately.
+20,email,1,Tax Refund Notification: You are eligible for a $940 IRS refund. Claim now by entering your bank details at http://irs-refund-claim.click/form
+21,email,1,Important: Your corporate VPN certificate expired today. Download update from http://198.51.100.77/vpn-update.exe
+22,email,1,From: CEO <exec.director@yahoo.com> Subject: Urgent Task. Are you at your desk? I need an immediate confidential favor involving gift cards.
+23,email,1,Microsoft Teams Voicemail: You missed 2 encrypted audio messages. Listen by verifying your password at http://teams-voice-msg.xyz/play
+24,email,1,Bank Alert: Your online banking access is locked. Complete KYC update immediately via http://secure-kyc-portal.top/verify
+25,email,1,Action Required: Confirm your email password before 5 PM today or all incoming emails will bounce http://webmail-confirm-now.ml/login
+26,email,1,From: PayPal Support <service@paypal-verify-case.xyz> Your account requires urgent identity verification and card confirmation.
+27,email,1,LinkedIn Security: Unusual login detected. Click here to confirm password http://linkedin-account-check.icu/signin
+28,email,1,Adobe Cloud Notice: Your shared PDF invoice requires Microsoft login verification at http://adobe-pdf-unlock.xyz/auth
+29,email,1,Congratulations! You won a corporate loyalty cash reward. Claim prize today by submitting banking info http://reward-claim-center.top
+30,email,1,Dropbox File Transfer: Urgent wire remittance advice. Authenticate with your work email password at http://dropbox-auth-viewer.click
+31,email,0,"Subject: Weekly Engineering Sync Notes. Hi team, thanks for joining today's sprint review. Check the updated docs at https://learn.microsoft.com/en-us/azure/ before Friday."
+32,email,0,"Hello everyone, please find attached the Q3 project roadmap agenda. Let me know if you need to reschedule Thursday's call."
+33,email,0,From: GitHub <notifications@github.com> [SafeLink-AI] Pull request #42 merged into main by alex-dev. View changes on https://github.com/
+34,email,0,"Hi Priya, could you review section 3 of the architecture specification when you have time this afternoon? Thanks, Rahul."
+35,email,0,Subject: Monthly Cloud Newsletter. Read about new Azure security best practices and Defender updates at https://azure.microsoft.com/en-us/blog/
+36,email,0,Reminder: Your dental appointment at City Health Clinic is confirmed for Friday at 2:30 PM. Call our reception desk to reschedule.
+37,email,0,Order Confirmation #88412: Thank you for your purchase of Python Programming Handbook. Track shipping anytime in your official account.
+38,email,0,From: HR Team <hr@contoso.com> Friendly reminder to submit your annual leave preferences by next Wednesday via the internal portal.
+39,email,0,"Hey Alex, I renewed my Microsoft 365 family subscription yesterday. Are you free for coffee tomorrow morning?"
+40,email,0,Subject: Security Awareness Training. Please complete Module 2 on the official learning portal before the end of the quarter.
+41,email,0,"Hi team, our database maintenance window is scheduled for Sunday 02:00-04:00 UTC. No action is required from developers."
+42,email,0,Thank you for attending the Hackathon Kickoff! Slides and starter documentation are published on https://learn.microsoft.com/
+43,email,0,Subject: Receipt from CloudHost. Invoice #2026-109 for $19.00 has been paid automatically. Download your PDF receipt from your billing dashboard.
+44,email,0,"Hi Sarah, here is the meeting link for tomorrow's design review. Looking forward to walking through the dashboard mockups."
+45,email,0,"Welcome to Python Weekly Issue 610! Explore tutorials on FastAPI, scikit-learn pipelines, and testing best practices."
+46,email,0,Subject: Library Book Due Reminder. Two borrowed books are due next Tuesday. Renew online through the university library website.
+47,email,0,"Hi John, please share your feedback on the draft slide deck by Monday noon so we can finalize speaker notes."
+48,email,0,From: Travel Desk <travel@contoso.com> Your flight itinerary for next week's conference has been booked. Boarding passes open 24 hours prior.
+49,email,0,Reminder: Please keep your password safe and enable Microsoft Authenticator number matching in your profile settings when convenient.
+50,email,0,"Hi team, urgent reminder to submit timesheets before Friday 6 PM for payroll processing. Have a great weekend!"
+51,email,0,Subject: Conference Ticket Confirmed. Present this QR ticket or confirmation ID at Registration Desk A when you arrive.
+52,email,0,"Hello, we updated our privacy policy to improve transparency. No action is needed on your part to continue using the service."
+53,email,0,"Hi Mom, I reached Hyderabad safely and settled into the hostel. Will call you tonight after dinner."
+54,email,0,Subject: Sprint Retrospective Notes. Great collaboration this week! Let's focus on improving unit test coverage next sprint.
+55,email,0,From: Faculty Advisor <advisor@university.edu> Office hours this Wednesday are moved from 3 PM to 4 PM in Room 204.
+56,email,0,Your monthly electricity bill statement is available in the official utility app. Autopay is scheduled for the 18th.
+57,email,0,Subject: Code Review Feedback. Left two minor suggestions on the validation helper; tests look clean overall.
+58,email,0,"Hi, can we verify the conference room projector works before tomorrow's 10 AM hackathon demo?"
+59,email,0,Thanks for registering for the developer webinar. We will send the official calendar invite shortly.
+60,email,0,"Hello team, please update your local Python dependencies before pulling the latest analytics branch."
+61,sms,1,ALERT: Your bank account is temporarily locked. Reply with your 6-digit OTP verification code immediately at http://bit.ly/3xVerifyBank
+62,sms,1,USPS Parcel Notice: Delivery failed due to unpaid $2.99 customs fee. Update payment within 12 hours at http://parcel-fee-update.click/pay
+63,sms,1,URGENT KYC UPDATE: Your SBI bank account will be blocked today. Click http://sbi-kyc-update.xyz/login and enter OTP to reactivate.
+64,sms,1,"Congratulations! You won a $1,000 cash prize in our lucky draw. Claim now at http://win-prize-claim.top/bonus"
+65,sms,1,HDFC Bank Alert: PAN KYC pending! Account blocked in 2 hours. Complete bank verification at http://hdfc-pan-kyc.icu/verify
+66,sms,1,FedEx Delivery Alert: Address incomplete. Confirm shipping address and pay $1.50 redelivery fee at http://fedex-redeliver.xyz/pay
+67,sms,1,Paytm KYC Expired: Update your Aadhaar and share OTP on http://paytm-kyc-help.tk/auth to avoid wallet freeze.
+68,sms,1,Unpaid Highway Toll Notice: Pay $4.20 overdue balance today at http://ezpass-toll-pay.top/bill to prevent license suspension.
+69,sms,1,Security Warning: Unusual login on your account. Send us the 6-digit OTP you just received to cancel this transaction.
+70,sms,1,FREE iPhone 16 Pro Winner! You have been selected. Click here to claim your reward http://tinyurl.com/claim-free-phone
+71,sms,1,Electricity disconnection tonight at 9:30 PM! Call fake helpline or update bill immediately at http://power-bill-pay.click/now
+72,sms,1,Your debit card is suspended. Confirm PIN and card expiry at http://card-unlock-alert.xyz/verify
+73,sms,1,IRS Tax Refund Pending: Unclaimed $850 refund expires today. Enter bank details at http://tax-rebate-claim.buzz/start
+74,sms,1,DHL Customs Hold: Pay $3.45 clearance fee immediately at http://dhl-customs-fee.sbs/pay or parcel returns to sender.
+75,sms,1,Microsoft Account Alert: Password compromised. Reply with your verification code or click http://ms-unlock-now.top/reset
+76,sms,1,ICICI Bank: Your account blocked due to missing KYC update. Verify account now http://icici-kyc-portal.cfd/update
+77,sms,1,"You won Rs.50,000 cashback reward! Claim now by entering UPI PIN at http://upi-cashback-win.xyz/claim"
+78,sms,1,Netflix Payment Failed: Update your credit card within 6 hours at http://netflix-sms-pay.work/billing
+79,sms,1,Job Offer Scam: Earn $500 daily liking videos! Message WhatsApp agent and pay registration fee at http://easy-task-earn.top
+80,sms,1,URGENT: Your SIM card will deactivate in 24h. Share your OTP now with customer support to keep number active.
+81,sms,1,Bank Verification Required: Click http://rb.gy/bankkyc1 to enter ATM PIN and avoid permanent account block.
+82,sms,1,Postal Service: Warehouse cannot deliver package. Confirm street address and card fee http://post-track-fee.cam/ship
+83,sms,1,కేవైసీ అప్‌డేట్ అత్యవసరం: మీ బ్యాంక్ ఖాతా బ్లాక్ కాకుండా ఉండటానికి వెంటనే OTP షేర్ చేయండి http://kyc-alert-te.xyz
+84,sms,1,"तत्काल केवाईसी अपडेट: आपका बैंक खाता आज बंद हो जाएगा, अभी लिंक पर क्लिक करें और ओटीपी दर्ज करें http://bank-kyc-hi.top"
+85,sms,0,"Your one-time verification code is 482910 for sign-in. Do NOT share this OTP with anyone, including bank staff."
+86,sms,0,Reminder: Your dental checkup at City Health Clinic is tomorrow at 10:30 AM. Reply STOP to opt out.
+87,sms,0,Hi! Your library book 'Clean Architecture' is ready for pickup at Desk 2 until Friday 5 PM.
+88,sms,0,"INR 1,250.00 debited from A/C XX4910 at Metro Supermarket. If not done by you, call our official helpline on the back of your card."
+89,sms,0,Your Amazon order #402-99182 has been delivered to your front reception. Have a great day!
+90,sms,0,Flight AI-504 is on time and departs from Gate 14 at 6:45 PM. Please arrive 90 minutes before departure.
+91,sms,0,OTP is 771204 for your login request. Never share this code over phone or message. Valid for 5 minutes.
+92,sms,0,"Hey, I'm running 10 minutes late because of traffic. Let's meet near the main canteen."
+93,sms,0,Thank you for visiting Apollo Pharmacy. Your digital receipt ID is AP-99321.
+94,sms,0,College Notice: Tomorrow's 9 AM Data Structures lab has been shifted to Lab 3.
+95,sms,0,Your monthly broadband bill of Rs.799 was paid successfully. Thank you for using FiberNet.
+96,sms,0,"Cab arriving in 4 minutes: White Swift Dzire, Driver Ramesh. Share PIN 4129 only with the driver upon boarding."
+97,sms,0,Happy Birthday! Wishing you a wonderful year ahead. Let's catch up this weekend.
+98,sms,0,Train 12728 Godavari Express is scheduled to arrive on Platform 3 at 06:15 AM.
+99,sms,0,Your doctor appointment is confirmed for Monday at 4:00 PM. Carry previous lab reports if available.
+100,sms,0,Do not share your bank OTP 619044 with anyone. Use it only if you initiated the card payment of Rs.450.
+101,sms,0,"Hi team, lunch order has arrived at the office pantry. Please grab your box."
+102,sms,0,Weather Advisory: Heavy rain expected in Hyderabad this evening; plan commute accordingly.
+103,sms,0,Subscription confirmation: Your annual cloud storage plan renewed successfully. Manage preferences in the app.
+104,sms,0,Mom: Please pick up milk and bread on your way home tonight.
+105,sms,0,Reminder: Hackathon team check-in starts at 10:00 AM in Auditorium Hall B.
+106,sms,0,Your parcel was handed over to security guard at Gate 1 at 3:12 PM.
+107,sms,0,"Bank Alert: Salary credit of INR 45,000 received in account XX8821. Balance info available in official mobile banking."
+108,sms,0,"Hi, can you send me the notes from today's cybersecurity lecture when you reach home?"
+109,url,1,http://micros0ft-login-verify.xyz/oauth2/signin?session=8921
+110,url,1,http://login.microsoftonline.com.verify-account-auth.xyz/common/oauth2/login
+111,url,1,http://198.51.100.42/login/verify/account
+112,url,1,https://microsoft.com@evil-phish-portal.top/signin
+113,url,1,https://xn--microsft-b4a.com/login/auth
+114,url,1,http://paypa1-account-suspended.click/confirm-billing
+115,url,1,http://bit.ly/3xVerifyBankNow
+116,url,1,https://tinyurl.com/update-kyc-reward
+117,url,1,http://secure-sbi-kyc-update.top/pan/otp
+118,url,1,http://parcel-redelivery-fee.click/pay/card
+119,url,1,https://apple-id-unlock-support.icu/verify/password
+120,url,1,http://office365-mfa-reset-portal.work/login
+121,url,1,http://203.0.113.19:8080/webmail/auth.html
+122,url,1,https://amazon-order-refund-claim.buzz/billing/update
+123,url,1,http://download-invoice-secure.xyz/payment.exe
+124,url,1,https://account-blocked-verify-now.ml/bank/login
+125,url,1,http://outlook-webmail-session-expired.gq/signin
+126,url,1,https://drive.google.com.evil-auth-check.top/login
+127,url,1,http://cutt.ly/claim-free-gift-card
+128,url,1,https://netflix-billing-suspended-update.support/card
+129,url,1,http://rnicrosoft-support-helpdesk.xyz/reset-password
+130,url,1,https://chase-bank-security-verify.cfd/auth/otp
+131,url,1,http://usps-package-customs-fee.sbs/pay
+132,url,1,https://login-microsoft-365-check.monster/oauth2
+133,url,0,https://learn.microsoft.com/en-us/entra/identity/
+134,url,0,https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+135,url,0,https://azure.microsoft.com/en-us/products/ai-foundry/
+136,url,0,https://github.com/Manikantagoud6939/SafeLink-AI
+137,url,0,https://www.wikipedia.org/wiki/Phishing
+138,url,0,https://docs.python.org/3/library/urllib.parse.html
+139,url,0,https://fastapi.tiangolo.com/tutorial/
+140,url,0,https://scikit-learn.org/stable/modules/linear_model.html
+141,url,0,https://support.microsoft.com/en-us/account-billing
+142,url,0,https://outlook.live.com/mail/0/
+143,url,0,https://portal.azure.com/
+144,url,0,https://www.google.com/search?q=cybersecurity+best+practices
+145,url,0,https://www.apple.com/privacy/
+146,url,0,https://www.amazon.com/gp/help/customer/display.html
+147,url,0,https://www.linkedin.com/learning/
+148,url,0,https://www.paypal.com/us/security
+149,url,0,https://aka.ms/entra-docs
+150,url,0,https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
+151,url,0,https://owasp.org/www-project-top-ten/
+152,url,0,https://nvd.nist.gov/
+153,url,0,https://security.microsoft.com/
+154,url,0,https://www.github.com/features/security
+155,url,0,https://www.microsoft.com/en-us/security/business/siem-and-xdr/microsoft-defender
+156,url,0,https://pypi.org/project/scikit-learn/
