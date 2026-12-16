@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeLink AI — Phishing, Scam &amp; Cyber Threat Detection</title>
+  <link rel="icon" type="image/svg+xml" href="/static/safelink-logo.svg" />
+  <link rel="stylesheet" href="/frontend/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand-header">
+        <img src="/static/safelink-logo.svg" alt="SafeLink AI Shield Logo" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-title">SafeLink AI</span>
+          <span class="brand-subtitle">Cyber Threat Defense</span>
+        </div>
+        <button id="close-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">Workspace</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+          <span>Home Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="email" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Email Analyzer</span>
+        </button>
+
+        <button class="nav-item" data-view="sms" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linejoin="round" />
+            <path d="M8 9h8M8 13h5" stroke-linecap="round" />
+          </svg>
+          <span>SMS Analyzer</span>
+        </button>
+
+        <button class="nav-item" data-view="url" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke-linecap="round" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke-linecap="round" />
+          </svg>
+          <span>URL Analyzer</span>
+        </button>
+
+        <button class="nav-item" data-view="results" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-linejoin="round" />
+            <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Threat Results</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">Intelligence &amp; Governance</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-view="history" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Analysis History</span>
+        </button>
+
+        <button class="nav-item" data-view="recommendations" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke-linecap="round" />
+          </svg>
+          <span>Recommendations</span>
+        </button>
+
+        <button class="nav-item" data-view="about" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 16v-4M12 8h.01" stroke-linecap="round" />
+          </svg>
+          <span>About SafeLink AI</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="api-status-pill">
+          <span class="status-dot" id="api-status-dot"></span>
+          <span id="api-status-text">Checking engine...</span>
+        </div>
+        <div class="engine-note">
+          <strong>Engine:</strong> Local Heuristic Analyzer<br />
+          <span>Rule-based &bull; No URL execution</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="open-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round" />
+            </svg>
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Security Operations Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Real-time phishing, SMS scam, and URL inspection workspace</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge badge-info" title="Architectural design supports future Microsoft Azure AI integration">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linejoin="round" />
+            </svg>
+            M365 Awareness Ready
+          </span>
+          <button id="quick-email-btn" class="btn btn-primary btn-sm" type="button">+ New Scan</button>
+        </div>
+      </header>
+
+      <!-- Prototype Transparency Banner -->
+      <div class="prototype-banner" role="note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4M12 8h.01" stroke-linecap="round" />
+        </svg>
+        <span>
+          <strong>Prototype Estimate Notice:</strong> SafeLink AI uses explainable rule-based heuristics and weighted pattern analysis (not a trained ML model). Scores are prototype indicators, not guaranteed security verdicts. Private message text is not stored in SQLite.
+        </span>
+      </div>
+
+      <!-- Content Views -->
+      <main class="content-container">
+        <!-- 1. HOME DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active" aria-labelledby="page-title">
+          <!-- KPI Grid -->
+          <div class="kpi-grid">
+            <article class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Analyses</span>
+                <span class="kpi-icon kpi-icon-blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-total">0</div>
+              <div class="kpi-meta">Non-sensitive summaries logged</div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">High-Risk Detections</span>
+                <span class="kpi-icon kpi-icon-red">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <path d="M12 9v4M12 17h.01" stroke-linecap="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value text-danger" id="kpi-high">0</div>
+              <div class="kpi-meta">Score 60&ndash;100 &bull; Immediate caution</div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Medium-Risk Detections</span>
+                <span class="kpi-icon kpi-icon-amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 8v4M12 16h.01" stroke-linecap="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value text-warning" id="kpi-medium">0</div>
+              <div class="kpi-meta">Score 30&ndash;59 &bull; Verify sender</div>
+            </article>
+
+            <article class="card kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Low-Risk Detections</span>
+                <span class="kpi-icon kpi-icon-green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke-linecap="round" />
+                    <path d="M22 4L12 14.01l-3-3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value text-success" id="kpi-low">0</div>
+              <div class="kpi-meta">Score 0&ndash;29 &bull; Minimal indicators</div>
+            </article>
+          </div>
+
+          <!-- Quick Launch Action Cards -->
+          <div class="quick-launch-grid">
+            <article class="card launch-card" data-jump="email">
+              <div class="launch-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 7l9 6 9-6" />
+                </svg>
+              </div>
+              <div>
+                <h3>Inspect Suspicious Email</h3>
+                <p>Detect M365 impersonation, urgency lures, and credential harvesting links.</p>
+              </div>
+              <span class="launch-arrow">&rarr;</span>
+            </article>
+
+            <article class="card launch-card" data-jump="sms">
+              <div class="launch-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <div>
+                <h3>Scan SMS / Smishing</h3>
+                <p>Catch OTP theft, fake package delivery fees, and urgent payment scams.</p>
+              </div>
+              <span class="launch-arrow">&rarr;</span>
+            </article>
+
+            <article class="card launch-card" data-jump="url">
+              <div class="launch-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              </div>
+              <div>
+                <h3>Check Fraudulent URL</h3>
+                <p>Safely inspect domains, typosquatting, HTTPS status, and shorteners offline.</p>
+              </div>
+              <span class="launch-arrow">&rarr;</span>
+            </article>
+          </div>
+
+          <!-- Charts Section -->
+          <div class="charts-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2>Threat Risk Distribution</h2>
+                  <p class="card-subtitle">Proportion of Low, Medium, and High risk scans</p>
+                </div>
+                <span class="badge badge-neutral" id="avg-score-badge">Avg Score: 0</span>
+              </div>
+              <div class="chart-body donut-layout">
+                <div class="chart-canvas-wrap">
+                  <canvas id="risk-donut-chart" width="230" height="230" aria-label="Risk distribution chart"></canvas>
+                </div>
+                <div id="donut-legend" class="chart-legend"></div>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2>Detections by Channel</h2>
+                  <p class="card-subtitle">Analyses split across Email, SMS, and URL modules</p>
+                </div>
+                <button id="refresh-dashboard-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              </div>
+              <div class="chart-body">
+                <div class="bar-chart-wrap">
+                  <canvas id="channel-bar-chart" width="460" height="230" aria-label="Channel breakdown chart"></canvas>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Recent History Preview -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Recent Threat Activity</h2>
+                <p class="card-subtitle">Latest privacy-preserving scan summaries stored in SQLite</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-jump="history" type="button">View Full History</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time (UTC)</th>
+                    <th>Channel</th>
+                    <th>Risk Score</th>
+                    <th>Classification</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-tbody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">No analyses recorded yet. Run an Email, SMS, or URL scan to populate telemetry.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- 2. EMAIL ANALYZER VIEW -->
+        <section id="view-email" class="view" aria-label="Email Phishing Analyzer">
+          <div class="analyzer-layout">
+            <article class="card analyzer-form-card">
+              <div class="card-header">
+                <div>
+                  <h2>Email Phishing Analyzer</h2>
+                  <p class="card-subtitle">Paste suspicious email content or headers to inspect phishing cues, urgency, and embedded URLs</p>
+                </div>
+              </div>
+
+              <div class="preset-bar">
+                <span class="preset-label">Sample Presets:</span>
+                <button class="btn btn-chip" data-preset="email-phish" type="button">M365 Credential Phish</button>
+                <button class="btn btn-chip" data-preset="email-bec" type="button">Urgent Invoice Scam</button>
+                <button class="btn btn-chip" data-preset="email-safe" type="button">Legitimate Meeting Note</button>
+              </div>
+
+              <form id="email-form" novalidate>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="email-sender">Sender Email / Display From <span class="optional">(optional)</span></label>
+                    <input id="email-sender" type="text" maxlength="320" placeholder="e.g., Microsoft Security <alert@rnicrosoft-support.xyz>" />
+                  </div>
+                  <div class="form-group">
+                    <label for="email-subject">Email Subject <span class="optional">(optional)</span></label>
+                    <input id="email-subject" type="text" maxlength="300" placeholder="e.g., Urgent: Verify your Microsoft 365 password within 24 hours" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="email-content">Email Body / Raw Message <span class="required">*</span></label>
+                    <span class="char-counter" id="email-counter">0 / 20,000</span>
+                  </div>
+                  <textarea id="email-content" rows="9" maxlength="20000" required placeholder="Paste the email text here... SafeLink AI inspects text locally and does not store raw message bodies."></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button id="email-submit-btn" class="btn btn-primary" type="submit">
+                    <span class="btn-label">Analyze Email</span>
+                    <span class="btn-spinner" hidden></span>
+                  </button>
+                  <button id="email-clear-btn" class="btn btn-ghost" type="button">Clear</button>
+                </div>
+              </form>
+            </article>
+
+            <div id="email-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 3. SMS ANALYZER VIEW -->
+        <section id="view-sms" class="view" aria-label="SMS Scam Analyzer">
+          <div class="analyzer-layout">
+            <article class="card analyzer-form-card">
+              <div class="card-header">
+                <div>
+                  <h2>SMS &amp; Smishing Analyzer</h2>
+                  <p class="card-subtitle">Identify fraudulent OTP requests, fake bank alerts, prize lures, and delivery fee scams</p>
+                </div>
+              </div>
+
+              <div class="preset-bar">
+                <span class="preset-label">Sample Presets:</span>
+                <button class="btn btn-chip" data-preset="sms-otp" type="button">Bank OTP Scam</button>
+                <button class="btn btn-chip" data-preset="sms-delivery" type="button">Parcel Fee Smishing</button>
+                <button class="btn btn-chip" data-preset="sms-safe" type="button">Legitimate Clinic Reminder</button>
+              </div>
+
+              <form id="sms-form" novalidate>
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="sms-content">SMS / Text Message Content <span class="required">*</span></label>
+                    <span class="char-counter" id="sms-counter">0 / 2,000</span>
+                  </div>
+                  <textarea id="sms-content" rows="6" maxlength="2000" required placeholder="Paste the suspicious SMS message here..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                  <button id="sms-submit-btn" class="btn btn-primary" type="submit">
+                    <span class="btn-label">Analyze SMS</span>
+                    <span class="btn-spinner" hidden></span>
+                  </button>
+                  <button id="sms-clear-btn" class="btn btn-ghost" type="button">Clear</button>
+                </div>
+              </form>
+            </article>
+
+            <div id="sms-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 4. URL ANALYZER VIEW -->
+        <section id="view-url" class="view" aria-label="URL Threat Analyzer">
+          <div class="analyzer-layout">
+            <article class="card analyzer-form-card">
+              <div class="card-header">
+                <div>
+                  <h2>URL Threat Inspector</h2>
+                  <p class="card-subtitle">Inspect domain structure, typosquatting, HTTPS status, and URL shorteners with zero network execution</p>
+                </div>
+              </div>
+
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span><strong>Zero-Execution Safety:</strong> Submitted URLs are inspected strictly using static lexical parsing. SafeLink AI never opens, clicks, or fetches any submitted link.</span>
+              </div>
+
+              <div class="preset-bar">
+                <span class="preset-label">Sample Presets:</span>
+                <button class="btn btn-chip" data-preset="url-phish" type="button">Lookalike M365 Login</button>
+                <button class="btn btn-chip" data-preset="url-short" type="button">Shortened Link</button>
+                <button class="btn btn-chip" data-preset="url-safe" type="button">Official Microsoft Docs</button>
+              </div>
+
+              <form id="url-form" novalidate>
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="url-input">Suspicious URL <span class="required">*</span></label>
+                    <span class="char-counter" id="url-counter">0 / 2,048</span>
+                  </div>
+                  <input id="url-input" type="text" maxlength="2048" required placeholder="e.g., http://login-microsoft-verify.xyz/auth/signin" />
+                </div>
+
+                <div class="form-actions">
+                  <button id="url-submit-btn" class="btn btn-primary" type="submit">
+                    <span class="btn-label">Inspect URL</span>
+                    <span class="btn-spinner" hidden></span>
+                  </button>
+                  <button id="url-clear-btn" class="btn btn-ghost" type="button">Clear</button>
+                </div>
+              </form>
+            </article>
+
+            <div id="url-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 5. THREAT ANALYSIS RESULTS VIEW -->
+        <section id="view-results" class="view" aria-label="Detailed Threat Analysis Results">
+          <div id="results-empty-state" class="card empty-state-card">
+            <div class="empty-state-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M12 8v4M12 16h.01" stroke-linecap="round" />
+              </svg>
+            </div>
+            <h2>No Analysis Selected Yet</h2>
+            <p>Submit an email, SMS message, or URL to view the full explainable risk breakdown, extracted indicators, and recommended actions.</p>
+            <div class="empty-actions">
+              <button class="btn btn-primary" data-jump="email" type="button">Analyze Email</button>
+              <button class="btn btn-ghost" data-jump="sms" type="button">Analyze SMS</button>
+              <button class="btn btn-ghost" data-jump="url" type="button">Inspect URL</button>
+            </div>
+          </div>
+
+          <div id="results-detail-container" hidden></div>
+        </section>
+
+        <!-- 6. ANALYSIS HISTORY VIEW -->
+        <section id="view-history" class="view" aria-label="Analysis History">
+          <article class="card">
+            <div class="card-header history-header">
+              <div>
+                <h2>Privacy-Safe Analysis History</h2>
+                <p class="card-subtitle">Non-sensitive summaries stored in local SQLite. Raw private email/SMS contents are never saved.</p>
+              </div>
+              <div class="filter-group">
+                <select id="history-type-filter" aria-label="Filter by channel">
+                  <option value="">All Channels</option>
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                  <option value="url">URL</option>
+                </select>
+                <select id="history-risk-filter" aria-label="Filter by risk level">
+                  <option value="">All Risk Levels</option>
+                  <option value="High Risk">High Risk</option>
+                  <option value="Medium Risk">Medium Risk</option>
+                  <option value="Low Risk">Low Risk</option>
+                </select>
+                <button id="refresh-history-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Channel</th>
+                    <th>Score</th>
+                    <th>Risk Level</th>
+                    <th>Indicators</th>
+                    <th>Non-Sensitive Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr>
+                    <td colspan="7" class="empty-cell">Loading analysis history...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- 7. SECURITY RECOMMENDATIONS VIEW -->
+        <section id="view-recommendations" class="view" aria-label="Cybersecurity Recommendations">
+          <div class="rec-grid">
+            <article class="card rec-card">
+              <span class="rec-tag rec-tag-blue">Credential &amp; OTP Hygiene</span>
+              <h3>Never Share OTPs, Passwords, or MFA Prompts</h3>
+              <p>Legitimate Microsoft support, banks, and IT helpdesks will never ask you to read back an SMS OTP, password, or approve an unexpected Microsoft Authenticator push notification.</p>
+              <ul class="rec-bullets">
+                <li>Enable phishing-resistant MFA (FIDO2 keys or Authenticator number matching).</li>
+                <li>Deny unexpected MFA prompts immediately and reset your password.</li>
+              </ul>
+            </article>
+
+            <article class="card rec-card">
+              <span class="rec-tag rec-tag-amber">Sender Verification</span>
+              <h3>Verify Urgent Requests Independently</h3>
+              <p>Phishing and Business Email Compromise (BEC) attacks manufacture artificial deadlines ("account suspended in 24 hours", "urgent wire transfer") to bypass critical thinking.</p>
+              <ul class="rec-bullets">
+                <li>Check the full sender address and Reply-To domain, not just the display name.</li>
+                <li>Confirm financial or credential requests via an official phone directory or Microsoft Teams.</li>
+              </ul>
+            </article>
+
+            <article class="card rec-card">
+              <span class="rec-tag rec-tag-red">Link Safety</span>
+              <h3>Avoid Suspicious &amp; Shortened Links</h3>
+              <p>Attackers mask malicious destinations behind lookalike domains (e.g., <code>rnicrosoft</code>) or URL shorteners in emails and SMS messages.</p>
+              <ul class="rec-bullets">
+                <li>Type official domains directly (such as <code>microsoft.com</code> or <code>office.com</code>).</li>
+                <li>Inspect URLs statically using SafeLink AI instead of clicking to "see where it goes."</li>
+              </ul>
+            </article>
+
+            <article class="card rec-card">
+              <span class="rec-tag rec-tag-green">Incident Response</span>
+              <h3>Report Threats to Security &amp; Microsoft Defender</h3>
+              <p>Early reporting helps IT security teams block malicious senders tenant-wide and protect colleagues from targeted campaigns.</p>
+              <ul class="rec-bullets">
+                <li>Use Outlook's <strong>Report Phishing</strong> button for Microsoft Defender triage.</li>
+                <li>If a link was clicked or credentials entered, disconnect and contact IT SOC immediately.</li>
+              </ul>
+            </article>
+          </div>
+
+          <article class="card checklist-card">
+            <div class="card-header">
+              <div>
+                <h2>Quick Phishing Triage Checklist</h2>
+                <p class="card-subtitle">Interactive verification steps before trusting an unexpected message</p>
+              </div>
+              <button id="reset-checklist-btn" class="btn btn-ghost btn-sm" type="button">Reset Checklist</button>
+            </div>
+            <div class="checklist-items" id="safety-checklist">
+              <label class="check-row"><input type="checkbox" /> <span>Does the sender domain match the official organization domain character-for-character?</span></label>
+              <label class="check-row"><input type="checkbox" /> <span>Is the message free of artificial urgency, threats of suspension, or surprise prizes?</span></label>
+              <label class="check-row"><input type="checkbox" /> <span>Are embedded links pointing directly to verified HTTPS domains (not IP addresses or shorteners)?</span></label>
+              <label class="check-row"><input type="checkbox" /> <span>Have I avoided entering passwords, OTPs, or payment details from an unsolicited link?</span></label>
+              <label class="check-row"><input type="checkbox" /> <span>If unsure, have I verified through an independent official app or known phone number?</span></label>
+            </div>
+          </article>
+        </section>
+
+        <!-- 8. ABOUT SAFELINK AI VIEW -->
+        <section id="view-about" class="view" aria-label="About SafeLink AI and Microsoft Roadmap">
+          <div class="about-grid">
+            <article class="card">
+              <h2>About SafeLink AI</h2>
+              <p class="lead-text">
+                SafeLink AI is an educational and operational cybersecurity prototype designed to help everyday users and Microsoft 365 environments identify phishing emails, SMS scams (smishing), and fraudulent URLs before clicking.
+              </p>
+              <div class="spec-list">
+                <div class="spec-item">
+                  <strong>Detection Architecture</strong>
+                  <span>Modular Python detection engine combining deterministic lexical URL analysis, brand-impersonation checks, and weighted heuristic scoring. We explicitly label this engine as <em>rule-based heuristic analysis</em> rather than claiming it is a trained ML model.</span>
+                </div>
+                <div class="spec-item">
+                  <strong>Privacy-by-Design Storage</strong>
+                  <span>SQLite stores only anonymized telemetry summaries (risk score, channel, indicator categories, timestamp). Raw private message text and sensitive URL query strings are never stored by default.</span>
+                </div>
+                <div class="spec-item">
+                  <strong>Zero-Execution URL Policy</strong>
+                  <span>Submitted links are never opened, fetched, or crawled by the server, preventing SSRF and accidental malware triggering.</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card roadmap-card">
+              <div class="card-header">
+                <div>
+                  <h2>Microsoft Ecosystem Integration Roadmap</h2>
+                  <p class="card-subtitle">Planned enterprise integrations &mdash; architectural roadmap only (not currently active)</p>
+                </div>
+                <span class="badge badge-neutral">Planned Future Scope</span>
+              </div>
+
+              <div class="roadmap-list">
+                <div class="roadmap-item">
+                  <span class="roadmap-badge">Azure AI Foundry</span>
+                  <div>
+                    <strong>Semantic Scam Classification</strong>
+                    <p>Optional adapter ready via environment configuration to augment local heuristics with Azure-hosted LLM reasoning and multilingual phishing detection.</p>
+                  </div>
+                </div>
+                <div class="roadmap-item">
+                  <span class="roadmap-badge">Microsoft Graph &amp; Outlook</span>
+                  <div>
+                    <strong>Consent-Based Mail Triage</strong>
+                    <p>Future Outlook add-in using official OAuth 2.0 delegated permissions and user/admin consent (never collecting raw passwords) to surface risk banners inside M365.</p>
+                  </div>
+                </div>
+                <div class="roadmap-item">
+                  <span class="roadmap-badge">Microsoft Entra ID</span>
+                  <div>
+                    <strong>Identity Context &amp; SSO</strong>
+                    <p>Enterprise authentication via Entra ID and correlation with risky sign-in alerts for targeted spear-phishing defense.</p>
+                  </div>
+                </div>
+                <div class="roadmap-item">
+                  <span class="roadmap-badge">Microsoft Defender</span>
+                  <div>
+                    <strong>SOC Alert Escalation</strong>
+                    <p>Forward sanitized threat indicators and reported phishing telemetry to Microsoft Defender for Office 365 queues.</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/frontend/script.js"></script>
+</body>
+</html>
