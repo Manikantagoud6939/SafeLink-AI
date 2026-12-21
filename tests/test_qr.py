@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
-from io import BytesIO
+import sys
 import unittest
+from io import BytesIO
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from PIL import Image
 
@@ -46,6 +52,33 @@ class TestSafeLinkQR(unittest.TestCase):
 
         with self.assertRaises(SafeLinkValidationError):
             decode_qr_from_bytes(b"not an image at all", filename="broken.png")
+
+    def test_transparent_and_inverted_qr_images_decode_cleanly(self) -> None:
+        import qrcode
+
+        qr_img = qrcode.make("https://learn.microsoft.com/en-us/azure/").convert("RGBA")
+        # Replace white pixels with transparent alpha background
+        pixels = qr_img.load()
+        for y in range(qr_img.height):
+            for x in range(qr_img.width):
+                r, g, b, _ = pixels[x, y]
+                if r > 128:
+                    pixels[x, y] = (0, 0, 0, 0)
+        buf_rgba = BytesIO()
+        qr_img.save(buf_rgba, format="PNG")
+        decoded_rgba = decode_qr_from_bytes(buf_rgba.getvalue(), filename="transparent_qr.png")
+        self.assertEqual(decoded_rgba["raw_payload"], "https://learn.microsoft.com/en-us/azure/")
+
+        # Inverted dark-mode QR (white modules on dark navy background)
+        inv_img = qrcode.make("http://micros0ft-login-verify.xyz/login").convert("L")
+        inv_pixels = inv_img.load()
+        for y in range(inv_img.height):
+            for x in range(inv_img.width):
+                inv_pixels[x, y] = 255 - inv_pixels[x, y]
+        buf_inv = BytesIO()
+        inv_img.save(buf_inv, format="PNG")
+        decoded_inv = decode_qr_from_bytes(buf_inv.getvalue(), filename="darkmode_qr.png")
+        self.assertEqual(decoded_inv["raw_payload"], "http://micros0ft-login-verify.xyz/login")
 
 
 if __name__ == "__main__":

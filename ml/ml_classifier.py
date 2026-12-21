@@ -101,7 +101,7 @@ class PhishingMLClassifier:
 
     def _explain_instance(self, sample: list[dict], is_phish: bool) -> list[dict]:
         """Compute highest-contributing active features for this specific message."""
-        if self.explain_coef is None or self.feature_names is None:
+        if self.pipeline is None or self.explain_coef is None or self.feature_names is None:
             return []
         try:
             features_step = self.pipeline.named_steps["features"]

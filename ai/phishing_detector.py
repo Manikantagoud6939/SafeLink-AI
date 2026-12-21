@@ -163,12 +163,40 @@ def extract_keyword_highlights(text: str, url_analyses: list[dict] | None = None
     if not text:
         return {"highlighted_keywords": [], "highlighted_urls": []}
 
+    # Locate URL spans first so keywords inside URLs do not produce overlapping highlights
+    url_map = {u.get("defanged_url"): u for u in (url_analyses or [])}
+    url_spans: list[dict] = []
+    for match in _URL_SPAN_RE.finditer(text):
+        raw = match.group(0).rstrip(".,;:!?\"')")
+        actual_end = match.start() + len(raw)
+        normalized = re.sub(r"^hxxps://", "https://", raw, flags=re.IGNORECASE)
+        normalized = re.sub(r"^hxxp://", "http://", normalized, flags=re.IGNORECASE).replace("[.]", ".")
+        if normalized.lower().startswith("www."):
+            normalized = "http://" + normalized
+        analysis = analyze_url(normalized)
+        matched_report = url_map.get(analysis["defanged_url"], analysis)
+        url_spans.append(
+            {
+                "start": match.start(),
+                "end": actual_end,
+                "defanged_url": matched_report["defanged_url"],
+                "risk_score": matched_report["risk_score"],
+                "risk_level": matched_report["risk_level"],
+                "flags": matched_report.get("flags", []),
+            }
+        )
+
+    def _overlaps_url(start: int, end: int) -> bool:
+        return any(start < u["end"] and end > u["start"] for u in url_spans)
+
     keyword_spans: list[dict] = []
     keyword_summary: dict[str, dict] = {}
 
     for pattern, label, category in _HIGHLIGHT_KEYWORD_SPECS:
         for match in re.finditer(pattern, text, re.IGNORECASE):
             start, end = match.start(), match.end()
+            if _overlaps_url(start, end):
+                continue
             matched_text = match.group(0)
             keyword_spans.append(
                 {
@@ -198,29 +226,6 @@ def extract_keyword_highlights(text: str, url_analyses: list[dict] | None = None
         if span["start"] >= last_end:
             non_overlapping_kw.append(span)
             last_end = span["end"]
-
-    # Locate URL spans in text and attach URL risk explanations
-    url_map = {u.get("defanged_url"): u for u in (url_analyses or [])}
-    url_spans: list[dict] = []
-    for match in _URL_SPAN_RE.finditer(text):
-        raw = match.group(0).rstrip(".,;:!?\"')")
-        actual_end = match.start() + len(raw)
-        normalized = re.sub(r"^hxxps://", "https://", raw, flags=re.IGNORECASE)
-        normalized = re.sub(r"^hxxp://", "http://", normalized, flags=re.IGNORECASE).replace("[.]", ".")
-        if normalized.lower().startswith("www."):
-            normalized = "http://" + normalized
-        analysis = analyze_url(normalized)
-        matched_report = url_map.get(analysis["defanged_url"], analysis)
-        url_spans.append(
-            {
-                "start": match.start(),
-                "end": actual_end,
-                "defanged_url": matched_report["defanged_url"],
-                "risk_score": matched_report["risk_score"],
-                "risk_level": matched_report["risk_level"],
-                "flags": matched_report.get("flags", []),
-            }
-        )
 
     return {
         "highlighted_keywords": list(keyword_summary.values()),
@@ -253,6 +258,33 @@ def _extract_inline_headers(content: str, explicit_sender: str, explicit_subject
             subject = line.split(":", 1)[1].strip()
 
     return sender, subject, reply_to
+
+
+_ATTACHMENT_RISK_RE = re.compile(
+    r"\b[A-Za-z0-9._-]{2,64}\.(?:exe|scr|bat|cmd|ps1|vbs|js|iso|img|lnk|hta|html?|docm|xlsm|pptm|zip|rar|7z)\b",
+    re.IGNORECASE,
+)
+
+
+def detect_input_language(text: str) -> str:
+    """Identify the primary script/language family written in the submitted message."""
+    if not text:
+        return "Unknown"
+    has_hi = any("\u0900" <= ch <= "\u097f" for ch in text)
+    has_te = any("\u0c00" <= ch <= "\u0c7f" for ch in text)
+    has_en = any(("a" <= ch <= "z") or ("A" <= ch <= "Z") for ch in text)
+    scripts = [
+        lbl
+        for flag, lbl in (
+            (has_hi, "Hindi (Devanagari)"),
+            (has_te, "Telugu"),
+            (has_en, "English / Latin"),
+        )
+        if flag
+    ]
+    if len(scripts) > 1:
+        return "Mixed (" + " + ".join(scripts) + ")"
+    return scripts[0] if scripts else "Numeric / Symbols"
 
 
 def _extract_domain_from_email(text: str) -> str:
@@ -409,7 +441,20 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
             if score > 0 and score <= 24:
                 score = max(0, score - 6)
 
-    # 7. Co-occurrence Risk Amplifier
+    # 7. Suspicious Attachment Filename / Macro / HTML Smuggling Cues
+    attachment_hits = sorted(
+        {m.group(0) for m in _ATTACHMENT_RISK_RE.finditer(combined_text)}
+    )[:5]
+    if attachment_hits:
+        add_reason(
+            "Attachment Risk",
+            "Suspicious attachment extension referenced",
+            f"Message references potentially risky attachment file types ({', '.join(attachment_hits)}); verify before opening.",
+            "high",
+            24,
+        )
+
+    # 8. Co-occurrence Risk Amplifier
     if urgency_hits and (cred_hits or max_url_score >= 45):
         add_reason(
             "Compound Threat Pattern",
@@ -419,13 +464,14 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
             14,
         )
 
-    # Single-keyword safeguard: never classify purely on 1 isolated keyword without URL/sender/BEC context
+    # Single-keyword safeguard: never classify purely on 1 isolated keyword without URL/sender/BEC/attachment context
     highlights = extract_keyword_highlights(combined_text, url_results)
     kw_count = sum(item["count"] for item in highlights["highlighted_keywords"])
     if (
         kw_count <= 1
         and not sender_flagged
         and not bec_hits
+        and not attachment_hits
         and max_url_score < 31
         and score > 25
     ):
@@ -437,6 +483,9 @@ def detect_email_phishing(content: str, subject: str = "", sender: str = "") -> 
         "reasons": reasons,
         "urls_analyzed": url_results,
         "highlights": highlights,
+        "attachment_indicators": attachment_hits,
+        "sender_mismatch": sender_flagged,
+        "detected_input_language": detect_input_language(combined_text),
     }
 
 
@@ -561,4 +610,5 @@ def detect_sms_scam(content: str) -> dict:
         "reasons": reasons,
         "urls_analyzed": url_results,
         "highlights": highlights,
+        "detected_input_language": detect_input_language(content),
     }

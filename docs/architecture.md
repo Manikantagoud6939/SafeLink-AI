@@ -1,56 +1,45 @@
-# SafeLink AI — System Architecture Documentation
+# SafeLink 2.0 — System Architecture Documentation
 
 ## 1. End-to-End Architecture Flow
 
 ```text
-User
-↓
-Frontend Dashboard (HTML5 / CSS3 / Vanilla JS • EN / HI / TE)
-↓
-FastAPI Backend (CORS • CSP • Security Headers • Rate Limiter • 64 KB / 2 MB Limits)
-↓
-Input Validation & Sanitization (Null-byte, Scheme, Size, Pillow QR Image Verification)
-↓
-Detection Engine
-├── ML Phishing Classifier (Calibrated Logistic Regression: Word+Char TF-IDF + Lexical Features; Heuristic Fallback)
-├── Email Analysis (Sender/Header Anomalies, Urgency, BEC, Credential Harvesting, Keyword Highlighting)
-├── SMS Analysis (OTP Theft, KYC/Banking Fraud, Fake Prizes, Delivery/Toll Scams, Single-Keyword Guard)
-├── URL Threat Analysis (Offline Lexical Parser, IDNA Punycode/Confusables, Shorteners, IP Hosts, HTTPS Check)
-├── QR Code Decoder (OpenCV Multi-Pass In-Memory Decode -> Extracted URL/Text Analysis, Zero Auto-Open)
-└── Threat Intelligence API (Optional Google Safe Browsing v4 & VirusTotal v3 with 3.5s Timeout)
-↓
-Risk Scoring Engine (0–30 Low | 31–60 Medium | 61–100 High + Calibrated Model Confidence)
-↓
-Results and Explanations (Localized EN/HI/TE Verdicts, Highlighted Spans, Defanged URLs, Safety Actions)
-↓
-Dashboard and Reports (Overview KPIs, Threat Analytics, Confusion Matrix, Exportable Reports)
-│
-├──► Optional SQLite Database (`safelink.db` — Privacy-Safe Anonymized Summaries + Delete/Toggle Controls)
-└──► Optional Microsoft Services Architecture (Defender, Outlook, Microsoft 365, Graph API, Azure — Inactive by Default)
+User (Desktop / Tablet / Mobile Browser • Dark & Light Theme)
+  │
+  ▼
+Frontend Dashboard (HTML5 / CSS3 / Vanilla JS • i18n EN / HI / TE • XSS-Safe DOM)
+  │  HTTPS / REST + Multipart
+  ▼
+FastAPI Backend (CORS • CSP • Security Headers • Rate Limiter • 64 KB / 5 MB / 30 KB Limits)
+  │  Optional API Token (`SAFELINK_API_TOKEN`) & Admin Token (`SAFELINK_ADMIN_TOKEN`)
+  ▼
+Input Validation & PII Redaction (`security/validation.py` + `security/redaction.py`)
+  │
+  ▼
+Unified Detection Engine (`ai/ai_detector.py` — Signal Deduplication + Confidence Info)
+  ├── ML Phishing Classifier (`ml/` — Calibrated Logistic Regression + Heuristic Fallback)
+  ├── Email & SMS Phishing Detector (`ai/phishing_detector.py` — Highlighting & Script Tag)
+  ├── Domain Intelligence (`ai/domain_intelligence.py` — Lookalikes, Entropy, Static Redirects)
+  ├── Email Header Auth Parser (`ai/email_auth.py` — Offline SPF / DKIM / DMARC; Never Fakes Pass)
+  ├── Smart QR Scanner (`ai/qr_analyzer.py` — OpenCV In-Memory URL & `upi://pay` Decoder)
+  ├── Screenshot OCR Analyzer (`ai/screenshot_analyzer.py` — Local `pytesseract` / Win11 OCR)
+  ├── Call Transcript Analyzer (`ai/scam_modules.py` — EN / HI / TE; Transcript-Only)
+  ├── UPI & Payment Scam Module (`ai/scam_modules.py` — Zero Payment Execution)
+  ├── Job & Lottery Scam Module (`ai/scam_modules.py` — Advance-Fee & Task Scams)
+  └── Optional Threat Intelligence API (`ai/threat_intel.py` — Safe Browsing v4 / VirusTotal v3)
+  │
+  ▼
+Risk Assessment Engine (0–30 Low / Safe / Unverified | 31–60 Suspicious | 61–84 High | 85–100 Critical)
+  │
+  ├──► Privacy-Safe SQLite (`safelink.db`: `analysis_history`, `user_feedback`, `incident_reports`, `app_settings`)
+  ├──► PDF 1.4 & JSON Export (`backend/pdf_export.py` — Single-Scan Privacy Opt-In, Summary & Incident PDFs)
+  ├──► Incident Report Builder (`backend/incident_reporter.py` — Never Auto-Contacts Authorities)
+  └──► Optional Microsoft Services Blueprints (Entra ID / Graph / Outlook / Azure AI / Defender — Inactive Until Configured)
 ```
 
----
+## 2. Key Architectural Guarantees
 
-## 2. Module Responsibilities
-
-- **`ml/`**:
-  - `ml/features.py`: `TextSelector`, `LexicalFeatureExtractor` (20 numerical cybersecurity signals), and `build_feature_union()` combining word TF-IDF `(1,2)`, char TF-IDF `(3,5)`, and scaled lexical features.
-  - `ml/dataset_builder.py`: Generates strictly disjoint `data/train_dataset.csv` (156 rows) and `data/test_dataset.csv` (52 rows) with zero overlap.
-  - `ml/train_model.py`: Performs 5-fold CV on train split, fits `CalibratedClassifierCV(LogisticRegression)`, evaluates strictly on `test_dataset.csv`, and saves `models/phishing_model.joblib` + `models/evaluation_report.json`.
-  - `ml/ml_classifier.py`: Runtime inference wrapper returning `prediction`, calibrated `confidence`, `phishing_probability`, per-instance top features, and graceful heuristic fallback if the model artifact is unavailable.
-- **`ai/`**:
-  - `ai/url_analyzer.py`: Zero-execution lexical URL analyzer (`0–30 / 31–60 / 61–100`), explicitly noting HTTPS alone does not prove safety.
-  - `ai/phishing_detector.py`: Email/SMS heuristic detection, character-span keyword & URL highlighting (`extract_keyword_highlights`), and single-keyword false-positive safeguard.
-  - `ai/qr_analyzer.py`: OpenCV QR decoder with grayscale/upscale/Otsu passes and zero automatic link opening.
-  - `ai/threat_intel.py`: Optional `httpx` client for Google Safe Browsing & VirusTotal when keys are configured.
-  - `ai/ai_detector.py`: `ThreatIntelligenceService` unifying ML + heuristics + URL/QR + Threat Intel + `i18n`.
-- **`security/`**:
-  - `security/validation.py`: Text sanitization, URL scheme/host checks, Pillow image validation (`<= 2 MB`, anti-SVG/decompression-bomb), URL defanging, SHA-256 fingerprinting.
-  - `security/rate_limiter.py`: Thread-safe per-IP sliding-window rate limiter (`429 Too Many Requests`).
-- **`backend/`**:
-  - `backend/database.py`: Privacy-safe SQLite manager with `analysis_history` + `app_settings` (`store_history` toggle) + delete/clear operations.
-  - `backend/analyzer.py`: Orchestrates validation, detection, and optional anonymized storage.
-  - `backend/api.py`: FastAPI REST & multipart routes, middleware, and localized error handlers.
-- **`integrations/` & `i18n/`**:
-  - `integrations/microsoft_services.py`: Official OAuth 2.0 / MSAL blueprint and live configuration status for Microsoft Defender, Outlook, M365, Graph API, and Azure.
-  - `i18n/translations.py`: Backend translations for English (`en`), Hindi (`hi`), and Telugu (`te`).
+1. **Zero Automatic Execution**: Submitted URLs, redirect parameters, QR destinations, and uploaded images/files are never fetched, opened, or executed.
+2. **Honest Verification & Uncertainty**: Missing email headers report `authentication_verified: false`; unknown low-risk URLs report `Unverified`; offline OCR/rules report `confidence_info.calibrated: false` (`value: null`); live API checks are tracked separately from `local_offline` analyses.
+3. **Privacy-by-Default**: Raw private email bodies, SMS texts, screenshots, and call transcripts are never stored in SQLite. Single-scan PDF exports omit raw text unless the user explicitly checks the opt-in toggle. Feedback notes and incident notes pass through `redact_sensitive_text()`.
+4. **Controlled Moderation**: User feedback queues for manual admin review (`pending` -> `approved` / `rejected`) and **never triggers automatic model retraining**.
+5. **No Double-Counting**: `deduplicate_reasons()` merges overlapping warning topics before scoring so identical signals aren't counted twice.

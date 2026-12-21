@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import httpx
 
-from ai.ai_detector import ThreatIntelligenceService, classify_risk_score
+from ai.ai_detector import ThreatIntelligenceService, classify_risk_score, classify_severity_tier
 from ai.phishing_detector import extract_keyword_highlights
 from ai.threat_intel import ThreatIntelligenceClient
 from ai.url_analyzer import analyze_url, extract_urls
@@ -139,6 +145,12 @@ class TestThreatDetectionEngine(unittest.TestCase):
         self.assertTrue(short["is_shortened"])
         self.assertEqual(short["risk_level"], "Medium Risk")
 
+        redirect_probe = analyze_url("https://bit.ly/3VerifyNow?redirect=http://evil.xyz")
+        self.assertTrue(redirect_probe["has_open_redirect"])
+        self.assertIn("open-redirect", redirect_probe["redirect_analysis"].lower())
+        self.assertIn("verify", redirect_probe["matched_keywords"])
+        self.assertGreaterEqual(redirect_probe["risk_score"], 55)
+
         safe = analyze_url("https://login.microsoftonline.com/common/oauth2/v2.0/authorize")
         self.assertEqual(safe["risk_level"], "Low Risk")
         self.assertTrue(safe["is_trusted_domain"])
@@ -174,6 +186,67 @@ class TestThreatDetectionEngine(unittest.TestCase):
         self.assertEqual(classify_risk_score(60), "Medium Risk")
         self.assertEqual(classify_risk_score(61), "High Risk")
         self.assertEqual(classify_risk_score(100), "High Risk")
+
+    def test_malformed_url_port_or_brackets_handled_safely(self) -> None:
+        bad_port = analyze_url("http://evil-verify.xyz:notaport/login")
+        self.assertIn("Malformed port in URL", bad_port["flags"])
+        email_bad_url = self.engine.run_analysis(
+            analysis_type="email",
+            content="Please sign in at http://[::1/bad or http://evil.xyz:99999/auth",
+            check_threat_intel=False,
+        )
+        self.assertEqual(email_bad_url["analysis_type"], "email")
+        self.assertGreater(email_bad_url["risk_score"], 0)
+
+    def test_keywords_inside_url_do_not_overlap_url_spans(self) -> None:
+        text = "URGENT: Open http://evil.xyz/verify/password now"
+        hl = extract_keyword_highlights(text)
+        labels = {item["keyword"] for item in hl["highlighted_keywords"]}
+        self.assertEqual(labels, {"URGENT"})
+        self.assertEqual(len(hl["highlighted_urls"]), 1)
+        url_sp = hl["highlighted_urls"][0]
+        for kw in hl["keyword_spans"]:
+            self.assertFalse(kw["start"] < url_sp["end"] and kw["end"] > url_sp["start"])
+
+    def test_unverified_unknown_url_not_labeled_safe(self) -> None:
+        self.assertEqual(classify_severity_tier(10, "url", [{"is_trusted_domain": False}]), "Unverified")
+        self.assertEqual(classify_severity_tier(10, "qr", [{"is_trusted_domain": False}]), "Unverified")
+        self.assertEqual(classify_severity_tier(10, "url", [{"is_trusted_domain": True}]), "Safe")
+        res = self.engine.run_analysis(
+            analysis_type="url",
+            content="https://neutral-example-notes.org/handbook",
+            check_threat_intel=False,
+        )
+        self.assertEqual(res["severity_tier"], "Unverified")
+        self.assertTrue(res["url_unverified"])
+        self.assertIn("ssl_status", res["urls_analyzed"][0])
+        self.assertIn("reputation_status", res["urls_analyzed"][0])
+        self.assertIn("domain_age_note", res["urls_analyzed"][0])
+
+    def test_email_attachment_indicators_and_sender_mismatch(self) -> None:
+        res = self.engine.run_analysis(
+            analysis_type="email",
+            sender="Microsoft Billing <billing@untrusted-alerts.xyz>",
+            subject="Urgent: Review invoice.html and remittance.exe",
+            content="Please open attached invoice.html or remittance.exe to confirm Microsoft payment.",
+            check_threat_intel=False,
+        )
+        self.assertTrue(res["sender_mismatch"])
+        self.assertTrue(len(res["attachment_indicators"]) >= 1)
+
+    def test_sms_language_script_detection(self) -> None:
+        hi_res = self.engine.run_analysis(
+            analysis_type="sms",
+            content="कृपया अपना बैंक खाता OTP सत्यापित करें",
+            check_threat_intel=False,
+        )
+        te_res = self.engine.run_analysis(
+            analysis_type="sms",
+            content="మీ బ్యాంకు ఖాతా OTP ధృవీకరించండి",
+            check_threat_intel=False,
+        )
+        self.assertIn("Hindi", hi_res["detected_input_language"] or "")
+        self.assertIn("Telugu", te_res["detected_input_language"] or "")
 
 
 if __name__ == "__main__":

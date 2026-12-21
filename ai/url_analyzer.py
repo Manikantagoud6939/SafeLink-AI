@@ -305,10 +305,16 @@ def analyze_url(raw_url: str) -> dict:
     cleaned = raw_url.strip()
     has_explicit_scheme = bool(re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", cleaned))
     parse_target = cleaned if has_explicit_scheme else f"http://{cleaned}"
-    parsed = urlparse(parse_target)
-
-    scheme = parsed.scheme.lower()
-    hostname = (parsed.hostname or "").lower().strip(".")
+    malformed_url_reason: str | None = None
+    try:
+        parsed = urlparse(parse_target)
+        scheme = parsed.scheme.lower()
+        hostname = (parsed.hostname or "").lower().strip(".")
+    except ValueError as exc:
+        malformed_url_reason = str(exc)
+        parsed = urlparse("http://invalid-url.invalid/")
+        scheme = "https" if cleaned.lower().startswith("https://") else "http"
+        hostname = ""
     registered_domain = get_registered_domain(hostname) if hostname else ""
     path_and_query = f"{parsed.path or ''}?{parsed.query or ''}".lower()
 
@@ -472,16 +478,42 @@ def analyze_url(raw_url: str) -> dict:
             12,
         )
 
-    if parsed.port and parsed.port not in (80, 443):
+    try:
+        port = parsed.port
+    except ValueError:
+        port = None
         add_signal(
             "Network Anomaly",
-            f"Non-standard web port (:{parsed.port})",
+            "Malformed port in URL",
+            "URL contains a non-numeric or out-of-range port specification often used in obfuscated payloads.",
+            "medium",
+            22,
+        )
+
+    if malformed_url_reason:
+        add_signal(
+            "URL Structure",
+            "Malformed URL authority or brackets",
+            f"URL structure failed strict host parsing ({malformed_url_reason}).",
+            "medium",
+            24,
+        )
+
+    if port and port not in (80, 443):
+        add_signal(
+            "Network Anomaly",
+            f"Non-standard web port (:{port})",
             "Standard web portals rarely ask users to sign in over non-standard ports.",
             "medium",
             18,
         )
 
     # 9. Suspicious credential/redirect patterns on non-trusted domains
+    matched_tokens: list[str] = []
+    has_open_redirect = any(
+        key in (parsed.query or "").lower()
+        for key in ("redirect=", "next=", "returnurl=", "url=http")
+    )
     if not trusted:
         matched_tokens = [tok for tok in CREDENTIAL_PATH_TOKENS if tok in path_and_query]
         if matched_tokens:
@@ -494,7 +526,7 @@ def analyze_url(raw_url: str) -> dict:
                 16,
             )
 
-        if any(key in (parsed.query or "").lower() for key in ("redirect=", "next=", "returnurl=", "url=http")):
+        if has_open_redirect:
             add_signal(
                 "Suspicious Path Pattern",
                 "Open-redirect parameter pattern",
@@ -533,14 +565,35 @@ def analyze_url(raw_url: str) -> dict:
         else "HTTPS not enabled (unencrypted connection)"
     )
 
+    if is_shortened and has_open_redirect:
+        redirect_status = "Shortened link + open-redirect query parameters detected (live hop tracing disabled offline)"
+    elif is_shortened:
+        redirect_status = f"URL shortener ({registered_domain}) masks target hop; live expansion disabled for zero-execution safety"
+    elif has_open_redirect:
+        redirect_status = "Open-redirect query parameter detected (redirect=/next=/returnurl=); verify target host"
+    else:
+        redirect_status = "No shortener or open-redirect query tokens detected (live HTTP chasing disabled offline)"
+
+    reputation_status = (
+        "trusted_allowlist"
+        if trusted
+        else ("flagged_suspicious" if final_score >= 31 else "unverified_external")
+    )
+
     return {
         "defanged_url": defang_url(cleaned),
         "domain": hostname or "unknown",
         "registered_domain": registered_domain or "unknown",
         "uses_https": uses_https,
         "https_note": https_note,
+        "ssl_status": "TLS scheme present (certificate chain not inspected offline)" if uses_https else "No HTTPS encryption",
+        "reputation_status": reputation_status,
+        "domain_age_note": "Offline lexical mode (WHOIS domain age unavailable without external lookup)",
         "is_shortened": is_shortened,
         "is_trusted_domain": trusted,
+        "matched_keywords": matched_tokens[:6],
+        "has_open_redirect": has_open_redirect,
+        "redirect_analysis": redirect_status,
         "risk_score": final_score,
         "risk_level": risk_level,
         "flags": flags,

@@ -150,7 +150,12 @@ def validate_qr_image_bytes(
                 raise SafeLinkValidationError("Uploaded image dimensions are too small to contain a QR code.")
             if width * height > max_pixels:
                 raise SafeLinkValidationError("Uploaded image resolution exceeds safe processing limits.")
-            # Verify integrity and decode cleanly into RGB
+            # Composite transparent RGBA/LA/palette QR images onto white so dark modules remain readable
+            if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+                rgba = img.convert("RGBA")
+                white_bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                composited = Image.alpha_composite(white_bg, rgba)
+                return composited.convert("RGB")
             loaded = img.convert("RGB")
             return loaded
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:

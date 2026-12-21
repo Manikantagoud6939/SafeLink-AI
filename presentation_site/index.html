@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080D1B" />
+  <title>SafeLink AI — Judge Presentation Mode</title>
+  <link rel="icon" type="image/svg+xml" href="/static/safelink-logo.svg" />
+  <link rel="stylesheet" href="/presentation-assets/style.css?v=1.0.0" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="deck-header">
+    <div class="brand">
+      <img src="/static/safelink-logo.svg" alt="SafeLink AI Shield Logo" class="brand-logo" />
+      <div class="brand-copy">
+        <strong>SafeLink AI</strong>
+        <span data-i18n="deck_tagline">Judge Presentation Deck</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <select id="lang-select" class="control-select" aria-label="Presentation language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी (Hindi)</option>
+        <option value="te">తెలుగు (Telugu)</option>
+      </select>
+      <button id="theme-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_theme">Theme</button>
+      <button id="fullscreen-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_fullscreen">Fullscreen</button>
+      <a class="btn btn-outline-cyan btn-sm" href="/" target="_blank" rel="noopener noreferrer" data-i18n="btn_open_app">Open SafeLink App</a>
+    </div>
+  </header>
+
+  <main class="deck-main">
+    <section class="deck-toolbar" aria-label="Slide navigation">
+      <div class="slide-meta">
+        <span id="slide-counter" class="badge badge-info">Slide 1 / 7</span>
+        <span id="api-pill" class="badge badge-neutral" data-i18n="status_checking">Checking API...</span>
+      </div>
+      <div class="nav-controls">
+        <button id="prev-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_prev">&larr; Prev</button>
+        <div id="slide-dots" class="slide-dots" role="tablist" aria-label="Presentation slides"></div>
+        <button id="next-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_next">Next &rarr;</button>
+      </div>
+    </section>
+
+    <article id="slide-stage" class="slide-stage" aria-live="polite"></article>
+
+    <footer class="deck-footer">
+      <span data-i18n="footer_keys">Shortcuts: Left / Right Arrow to navigate &bull; F for Fullscreen</span>
+      <span data-i18n="footer_honesty">All live demos execute real SafeLink backend analysis; metrics come strictly from models/evaluation_report.json.</span>
+    </footer>
+  </main>
+
+  <div id="toast-box" class="toast-box" aria-live="polite"></div>
+  <script src="/presentation-assets/script.js?v=1.0.0"></script>
+</body>
+</html>

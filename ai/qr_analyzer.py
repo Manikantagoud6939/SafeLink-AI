@@ -36,20 +36,37 @@ def decode_qr_from_bytes(image_bytes: bytes, filename: str | None = None) -> dic
     decoded_text = ""
     candidates = [bgr_arr]
 
-    # Add grayscale, upscaled, and Otsu-thresholded views for noisy/small phone photos
+    # Add grayscale, quiet-zone padding, upscaled, Otsu-thresholded, and inverted views
     gray = cv2.cvtColor(bgr_arr, cv2.COLOR_BGR2GRAY)
-    candidates.append(gray)
+    padded_gray = cv2.copyMakeBorder(gray, 24, 24, 24, 24, cv2.BORDER_CONSTANT, value=255)
+    candidates.extend([gray, padded_gray])
     if min(gray.shape[:2]) < 320:
-        upscaled = cv2.resize(gray, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+        upscaled = cv2.resize(padded_gray, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
         candidates.append(upscaled)
-    _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    elif max(gray.shape[:2]) > 1400:
+        scale = 1024.0 / float(max(gray.shape[:2]))
+        downscaled = cv2.resize(padded_gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        candidates.append(downscaled)
+    _, otsu = cv2.threshold(padded_gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     candidates.append(otsu)
+    inverted = cv2.bitwise_not(gray)
+    padded_inverted = cv2.copyMakeBorder(inverted, 24, 24, 24, 24, cv2.BORDER_CONSTANT, value=255)
+    candidates.extend([inverted, padded_inverted])
 
     for view in candidates:
         text, _pts, _ = detector.detectAndDecode(view)
         if text and text.strip():
             decoded_text = text.strip()
             break
+
+    # Fallback to OpenCV's ArUco-based QR detector for dense v4+ UPI/payment QR codes
+    if not decoded_text and hasattr(cv2, "QRCodeDetectorAruco"):
+        aruco_detector = cv2.QRCodeDetectorAruco()
+        for view in (bgr_arr, padded_gray, otsu, padded_inverted):
+            text, _pts, _ = aruco_detector.detectAndDecode(view)
+            if text and text.strip():
+                decoded_text = text.strip()
+                break
 
     if not decoded_text:
         raise SafeLinkValidationError(

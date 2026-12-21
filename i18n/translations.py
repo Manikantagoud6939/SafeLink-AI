@@ -66,8 +66,16 @@ CATEGORY_TRANSLATIONS = {
         "Network Anomaly": "नेटवर्क विसंगति",
         "Suspicious Path Pattern": "संदिग्ध URL पथ",
         "Payload Risk": "खतरनाक फ़ाइल जोखिम",
+        "Attachment Risk": "संदिग्ध अटैचमेंट जोखिम",
         "QR Code Destination": "QR कोड गंतव्य",
         "Threat Intelligence API": "थ्रेट इंटेलिजेंस API",
+        "Domain Intelligence": "डोमेन इंटेलिजेंस",
+        "Email Authentication": "ईमेल प्रमाणीकरण",
+        "Call Impersonation": "नकली कॉल प्रतिरूपण",
+        "UPI / Payment Fraud": "UPI / भुगतान धोखाधड़ी",
+        "Job / Lottery Scam": "नकली नौकरी / लॉटरी घोटाला",
+        "Screenshot OCR": "स्क्रीनशॉट OCR",
+        "Redirect Parameter": "रीडायरेक्ट पैरामीटर",
     },
     "te": {
         "ML Classifier": "ML వర్గీకరణ",
@@ -95,8 +103,16 @@ CATEGORY_TRANSLATIONS = {
         "Network Anomaly": "నెట్‌వర్క్ అసాధారణత",
         "Suspicious Path Pattern": "అనుమానాస్పద URL మార్గం",
         "Payload Risk": "ప్రమాదకర ఫైల్ పొడిగింపు",
+        "Attachment Risk": "అనుమానాస్పద అటాచ్‌మెంట్ ప్రమాదం",
         "QR Code Destination": "QR కోడ్ గమ్యస్థానం",
         "Threat Intelligence API": "థ్రెట్ ఇంటెలిజెన్స్ API",
+        "Domain Intelligence": "డొమైన్ ఇంటెలిజెన్స్",
+        "Email Authentication": "ఇమెయిల్ ధృవీకరణ",
+        "Call Impersonation": "నకిలీ కాల్ మోసం",
+        "UPI / Payment Fraud": "UPI / చెల్లింపు మోసం",
+        "Job / Lottery Scam": "నకిలీ ఉద్యోగం / లాటరీ మోసం",
+        "Screenshot OCR": "స్క్రీన్‌షాట్ OCR",
+        "Redirect Parameter": "రీడైరెక్ట్ పారామీటర్",
     },
 }
 
@@ -113,6 +129,11 @@ RECOMMENDATION_TRANSLATIONS = {
         "Confirm any invoice, wire transfer, gift card, or delivery fee request out-of-band before paying.": "भुगतान करने से पहले किसी भी इनवॉइस, बैंक ट्रांसफर, गिफ्ट कार्ड या डिलीवरी शुल्क की अलग से पुष्टि करें।",
         "Report suspicious messages to your IT security team or Microsoft Defender Report Phishing.": "संदिग्ध संदेशों की सूचना अपनी IT सुरक्षा टीम या Microsoft Defender को दें।",
         "Do not scan or open unknown QR destinations in your browser; inspect the decoded URL first.": "अज्ञात QR कोड के लिंक को सीधे ब्राउज़र में न खोलें; पहले डिकोड किए गए URL की जांच करें।",
+        "Never enter your UPI PIN or share an OTP to receive money or a refund.": "पैसे या रिफंड प्राप्त करने के लिए कभी भी UPI PIN दर्ज न करें या OTP साझा न करें।",
+        "Hang up immediately and call the official bank, police, or agency number independently.": "कॉल तुरंत काट दें और आधिकारिक बैंक, पुलिस या एजेंसी के नंबर पर स्वयं कॉल करके पुष्टि करें।",
+        "Never pay registration, training, security-deposit, or lottery-release fees upfront.": "किसी भी नौकरी, प्रशिक्षण, सुरक्षा जमा या लॉटरी के लिए अग्रिम शुल्क कभी न दें।",
+        "Verify email sender headers (SPF, DKIM, DMARC) in your mail client before trusting urgent requests.": "तत्काल अनुरोधों पर भरोसा करने से पहले मेल हेडर (SPF, DKIM, DMARC) की जांच करें।",
+        "Report suspected cyber fraud on cybercrime.gov.in or helpline 1930 (India) or your local IT team.": "संदिग्ध साइबर धोखाधड़ी की रिपोर्ट cybercrime.gov.in, हेल्पलाइन 1930 या अपनी IT टीम को करें।",
     },
     "te": {
         "Do not click any links, download attachments, or reply to this message.": "ఏ లింక్‌పైనా క్లిక్ చేయవద్దు, ఫైళ్లను డౌన్‌లోడ్ చేయవద్దు మరియు ఈ సందేశానికి ప్రత్యుత్తరం ఇవ్వవద్దు.",
@@ -125,6 +146,11 @@ RECOMMENDATION_TRANSLATIONS = {
         "Confirm any invoice, wire transfer, gift card, or delivery fee request out-of-band before paying.": "చెల్లింపు చేసే ముందు ఇన్‌వాయిస్, బ్యాంక్ బదిలీ, గిఫ్ట్ కార్డ్ లేదా డెలివరీ ఫీజును వేరే అధికారిక మార్గంలో నిర్ధారించండి.",
         "Report suspicious messages to your IT security team or Microsoft Defender Report Phishing.": "అనుమానాస్పద సందేశాలను మీ IT భద్రతా బృందానికి లేదా Microsoft Defender కు నివేదించండి.",
         "Do not scan or open unknown QR destinations in your browser; inspect the decoded URL first.": "తెలియని QR కోడ్ లింక్‌లను బ్రౌజర్‌లో నేరుగా తెరవవద్దు; ముందుగా డీకోడ్ చేసిన URL ను తనిఖీ చేయండి.",
+        "Never enter your UPI PIN or share an OTP to receive money or a refund.": "డబ్బు లేదా రీఫండ్ పొందడానికి ఎప్పుడూ UPI PIN నమోదు చేయవద్దు లేదా OTP పంచుకోవద్దు.",
+        "Hang up immediately and call the official bank, police, or agency number independently.": "వెంటనే కాల్ కట్ చేసి, బ్యాంక్ లేదా పోలీసుల అధికారిక నంబర్‌కు స్వయంగా కాల్ చేసి నిర్ధారించండి.",
+        "Never pay registration, training, security-deposit, or lottery-release fees upfront.": "ఉద్యోగం, శిక్షణ, సెక్యూరిటీ డిపాజిట్ లేదా లాటరీ కోసం ముందుగా డబ్బు చెల్లించవద్దు.",
+        "Verify email sender headers (SPF, DKIM, DMARC) in your mail client before trusting urgent requests.": "అత్యవసర అభ్యర్థనలను నమ్మే ముందు ఇమెయిల్ హెడర్‌లను (SPF, DKIM, DMARC) తనిఖీ చేయండి.",
+        "Report suspected cyber fraud on cybercrime.gov.in or helpline 1930 (India) or your local IT team.": "సైబర్ మోసాన్ని cybercrime.gov.in, హెల్ప్‌లైన్ 1930 లేదా మీ IT బృందానికి నివేదించండి.",
     },
 }
 
@@ -198,3 +224,43 @@ def translate_disclaimer(lang: str) -> str:
 
 def translate_error_title(title: str, lang: str) -> str:
     return ERROR_TRANSLATIONS.get(lang, ERROR_TRANSLATIONS["en"]).get(title, title)
+
+
+QR_WARNING_TRANSLATIONS = {
+    "en": "Do NOT open this QR destination automatically. Inspect the defanged domain above first.",
+    "hi": "इस QR गंतव्य को स्वतः न खोलें। पहले ऊपर दिखाए गए सुरक्षित डोमेन की जांच करें।",
+    "te": "ఈ QR గమ్యస్థానాన్ని స్వయంగా తెరవకండి. ముందుగా పైన ఉన్న సురక్షిత డొమైన్‌ను పరిశీలించండి.",
+}
+
+
+def translate_qr_warning(lang: str) -> str:
+    return QR_WARNING_TRANSLATIONS.get(lang, QR_WARNING_TRANSLATIONS["en"])
+
+
+SEVERITY_TIER_TRANSLATIONS = {
+    "en": {
+        "Safe": "Safe",
+        "Unverified": "Unverified (No Patterns Found)",
+        "Suspicious": "Suspicious",
+        "High Risk": "High Risk",
+        "Critical Risk": "Critical Risk",
+    },
+    "hi": {
+        "Safe": "सुरक्षित",
+        "Unverified": "असत्यापित (कोई संदिग्ध पैटर्न नहीं)",
+        "Suspicious": "संदिग्ध",
+        "High Risk": "उच्च जोखिम",
+        "Critical Risk": "अत्यंत गंभीर जोखिम",
+    },
+    "te": {
+        "Safe": "సురక్షితం",
+        "Unverified": "ధృవీకరించబడనిది (సంకేతాలు లేవు)",
+        "Suspicious": "అనుమానాస్పదం",
+        "High Risk": "అధిక ప్రమాదం",
+        "Critical Risk": "తీవ్రమైన ప్రమాదం",
+    },
+}
+
+
+def translate_severity_tier(tier: str, lang: str) -> str:
+    return SEVERITY_TIER_TRANSLATIONS.get(lang, SEVERITY_TIER_TRANSLATIONS["en"]).get(tier, tier)

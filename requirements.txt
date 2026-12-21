@@ -11,3 +11,5 @@ joblib>=1.4.0
 pillow>=10.0.0
 opencv-python>=4.9.0
 qrcode>=7.4.0
+# Optional for Linux/Docker screenshot OCR (Windows 11 uses built-in Windows.Media.Ocr offline):
+# pytesseract>=0.3.10  (requires system Tesseract-OCR binary)

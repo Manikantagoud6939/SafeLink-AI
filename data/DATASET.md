@@ -1,7 +1,7 @@
-# SafeLink AI Phishing Dataset Documentation
+# SafeLink Phishing Dataset Documentation
 
 ## Overview
-SafeLink AI includes a curated, multi-channel labelled benchmark dataset split strictly into non-overlapping training and held-out testing files:
+SafeLink includes a curated, multi-channel labelled benchmark dataset split strictly into non-overlapping training and held-out testing files:
 
 - `data/train_dataset.csv`: **156 labelled samples** across `email`, `sms`, and `url` channels (`1` = Phishing/Scam, `0` = Legitimate).
 - `data/test_dataset.csv`: **52 held-out unseen samples** across `email`, `sms`, and `url` channels (`0` duplicate texts shared with `train_dataset.csv`).

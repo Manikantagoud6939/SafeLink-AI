@@ -1,30 +1,79 @@
 /**
- * SafeLink AI Frontend Controller (v2.0)
- * Security: All API responses and user text are rendered via textContent / TextNodes
- * to prevent DOM XSS. Zero raw HTML interpolation is used.
+ * SafeLink Enterprise Cybersecurity Frontend Controller (v5.0)
+ * Security: All API responses and user text are strictly rendered via textContent / TextNodes
+ * to prevent DOM XSS. Zero innerHTML or eval is used anywhere.
  */
 (function () {
   "use strict";
 
   const I18N = window.SafeLinkI18N;
-  let currentLang = localStorage.getItem("safelink_lang") || "en";
+
+  function readStorage(key, fallback) {
+    try {
+      return localStorage.getItem(key) || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (_) {
+      // Ignore restricted storage environments
+    }
+  }
+
+  let currentLang = readStorage("safelink_lang", "en");
   if (!["en", "hi", "te"].includes(currentLang)) currentLang = "en";
+
+  let currentTheme = readStorage("safelink_theme", "dark");
+  if (!["dark", "light", "high-contrast"].includes(currentTheme)) currentTheme = "dark";
 
   let currentView = "overview";
   let selectedQrFile = null;
+  let cameraStream = null;
+  let cameraScanTimer = null;
+  let lastDashboardData = null;
+  let lastCategoryData = [];
+  let notifications = [];
+  let unreadNotifs = 0;
+
+  // Interactive chart hit maps for mouseover tooltips
+  let activityHitPoints = [];
+  let analyticsActivityHits = [];
+  let donutHitSegments = [];
+  let analyticsUrlDonutHits = [];
+  let dashCategoryHits = [];
+  let channelHitBars = [];
+  let analyticsChannelHits = [];
+  let analyticsMsgHitBars = [];
+  let categoryHitBars = [];
+  let lastAnalyticsData = null;
 
   const VIEW_TITLE_KEYS = {
     overview: ["title_overview", "sub_overview"],
+    url: ["title_url", "sub_url"],
     email: ["title_email", "sub_email"],
     sms: ["title_sms", "sub_sms"],
-    url: ["title_url", "sub_url"],
     qr: ["title_qr", "sub_qr"],
-    history: ["title_history", "sub_history"],
     analytics: ["title_analytics", "sub_analytics"],
+    history: ["title_history", "sub_history"],
     reports: ["title_reports", "sub_reports"],
-    language: ["title_language", "sub_language"],
-    privacy: ["title_privacy", "sub_privacy"],
-    about: ["title_about", "sub_about"],
+    settings: ["title_settings", "sub_settings"],
+    help: ["title_help", "sub_help"],
+    domain: ["title_domain", "sub_domain"],
+    "email-auth": ["title_email_auth", "sub_email_auth"],
+    screenshot: ["title_screenshot", "sub_screenshot"],
+    call: ["title_call", "sub_call"],
+    upi: ["title_upi", "sub_upi"],
+    "job-lottery": ["title_job_lottery", "sub_job_lottery"],
+    feedback: ["title_feedback", "sub_feedback"],
+    admin: ["title_admin", "sub_admin"],
+    "threat-map": ["title_threat_map", "sub_threat_map"],
+    investigation: ["title_investigation", "sub_investigation"],
+    "safety-center": ["title_safety_center", "sub_safety_center"],
+    training: ["title_training", "sub_training"],
   };
 
   const SAMPLE_PRESETS = {
@@ -48,7 +97,7 @@
     },
     "sms-otp": {
       content:
-        "URGENT KYC UPDATE: Your SBI account is ACCOUNT BLOCKED today. Complete BANK VERIFICATION and reply with your 6-digit OTP immediately at http://bit.ly/3xVerifyBank",
+        "URGENT KYC UPDATE: Your ACCOUNT BLOCKED warning is active. BANK VERIFICATION required immediately. Share your 6-digit OTP at http://bit.ly/bank-kyc-fix",
     },
     "sms-delivery": {
       content:
@@ -80,6 +129,11 @@
     return document.getElementById(id);
   }
 
+  function setText(id, value) {
+    const el = $(id);
+    if (el) el.textContent = String(value);
+  }
+
   function t(key) {
     return I18N ? I18N.t(currentLang, key) : key;
   }
@@ -91,22 +145,43 @@
     return el;
   }
 
-  function riskClass(level) {
-    if (level === "High Risk") return "risk-high";
-    if (level === "Medium Risk") return "risk-medium";
+  function severityClass(tierOrLevel, score) {
+    if (tierOrLevel === "Critical Risk" || (score != null && score >= 85)) return "risk-critical";
+    if (tierOrLevel === "High Risk" || (score != null && score >= 61)) return "risk-high";
+    if (tierOrLevel === "Suspicious" || tierOrLevel === "Medium Risk" || (score != null && score >= 31)) {
+      return "risk-medium";
+    }
+    if (tierOrLevel === "Unverified") return "risk-unverified";
     return "risk-low";
   }
 
-  function riskColor(score) {
-    if (score >= 61) return "#ef4444";
-    if (score >= 31) return "#f59e0b";
-    return "#10b981";
+  function localizedSeverityLabel(item) {
+    if (item && item.severity_tier_label) return item.severity_tier_label;
+    if (item && item.severity_tier === "Unverified") return t("tier_unverified");
+    const score = item && item.risk_score != null ? Number(item.risk_score) : null;
+    if (score != null && score >= 85) return t("tier_critical");
+    const lvl = item ? item.risk_level : "";
+    if (lvl === "High Risk") return t("tier_high");
+    if (lvl === "Medium Risk") return t("tier_suspicious");
+    return t("tier_safe");
   }
 
-  function localizedRiskLabel(level) {
-    if (level === "High Risk") return t("risk_high");
-    if (level === "Medium Risk") return t("risk_medium");
-    return t("risk_low");
+  function riskColor(score, severityTier) {
+    if (severityTier === "Unverified") return "#98A9C8";
+    if (score >= 85) return "#FF496C";
+    if (score >= 61) return "#FF496C";
+    if (score >= 31) return "#FFB547";
+    return "#18D99A";
+  }
+
+  function getThemeChartPalette() {
+    const styles = getComputedStyle(document.documentElement);
+    return {
+      grid: styles.getPropertyValue("--chart-grid").trim() || "rgba(148, 163, 184, 0.16)",
+      label: styles.getPropertyValue("--chart-label").trim() || "#cbd5e1",
+      muted: styles.getPropertyValue("--chart-muted").trim() || "#94a3b8",
+      primary: styles.getPropertyValue("--text-primary").trim() || "#ffffff",
+    };
   }
 
   function formatTimestamp(isoString) {
@@ -115,20 +190,84 @@
 
   function showToast(message, type) {
     const container = $("toast-container");
+    if (!container) return;
     const toast = createEl("div", "toast toast-" + (type || "info"), message);
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 4200);
   }
 
-  // Language application
+  // Notification Center (Strictly Real Session / SQLite Events)
+  function pushNotification(title, body, severity) {
+    notifications.unshift({
+      title,
+      body,
+      severity: severity || "info",
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    });
+    notifications = notifications.slice(0, 12);
+    unreadNotifs += 1;
+    renderNotifications();
+  }
+
+  function renderNotifications() {
+    const badge = $("notif-count-badge");
+    const list = $("notif-list");
+    if (badge) {
+      badge.textContent = String(unreadNotifs);
+      badge.hidden = unreadNotifs === 0;
+    }
+    if (!list) return;
+    list.replaceChildren();
+    if (notifications.length === 0) {
+      list.appendChild(createEl("div", "notif-item", "No threat notifications in this session yet."));
+      return;
+    }
+    notifications.forEach((n) => {
+      const box = createEl("div", "notif-item");
+      box.appendChild(createEl("strong", "", n.title + " • " + n.time));
+      box.appendChild(createEl("span", "", n.body));
+      list.appendChild(box);
+    });
+  }
+
+  // Theme Switching (Dark Navy / Light Enterprise / High Contrast)
+  function applyTheme(theme, notify) {
+    currentTheme = ["dark", "light", "high-contrast"].includes(theme) ? theme : "dark";
+    document.documentElement.dataset.theme = currentTheme;
+    writeStorage("safelink_theme", currentTheme);
+
+    const sun = $("theme-icon-sun");
+    const moon = $("theme-icon-moon");
+    if (sun && moon) {
+      sun.hidden = currentTheme === "light";
+      moon.hidden = currentTheme !== "light";
+    }
+
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeChoice === currentTheme);
+    });
+
+    if (lastDashboardData) redrawOverviewCharts();
+    if (currentView === "analytics" && lastAnalyticsData) {
+      redrawAnalyticsCharts();
+    }
+    if (notify) showToast(t("toast_theme_changed"), "info");
+  }
+
+  // Language Application
   function applyLanguage(lang, notify) {
     currentLang = ["en", "hi", "te"].includes(lang) ? lang : "en";
-    localStorage.setItem("safelink_lang", currentLang);
-    $("topbar-lang-select").value = currentLang;
+    writeStorage("safelink_lang", currentLang);
+    const topbarLang = $("topbar-lang-select");
+    if (topbarLang) topbarLang.value = currentLang;
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.dataset.i18n;
       if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.dataset.i18nPlaceholder;
+      if (key) el.setAttribute("placeholder", t(key));
     });
 
     document.querySelectorAll("[data-lang-choice]").forEach((btn) => {
@@ -137,18 +276,28 @@
 
     const metaKeys = VIEW_TITLE_KEYS[currentView];
     if (metaKeys) {
-      $("page-title").textContent = t(metaKeys[0]);
-      $("page-subtitle").textContent = t(metaKeys[1]);
+      setText("page-title", t(metaKeys[0]));
+      setText("page-subtitle", t(metaKeys[1]));
     }
 
+    if (lastDashboardData) {
+      redrawOverviewCharts();
+      renderDashboardAlerts(lastDashboardData.recent_threats || []);
+      renderRecentTable($("dashboard-recent-tbody"), lastDashboardData.recent_analyses || [], false);
+    }
+    if (currentView === "analytics" && lastAnalyticsData) redrawAnalyticsCharts();
+    if (currentView === "history") loadHistory();
+    if (currentView === "reports") loadReports();
+    if (window.SafeLinkNext && window.SafeLinkNext.onLangChange) window.SafeLinkNext.onLangChange();
     if (notify) showToast(t("toast_lang_changed"), "info");
   }
 
-  // Navigation
+  // Navigation & Collapsible Sidebar
   function switchView(viewName) {
     if (!VIEW_TITLE_KEYS[viewName]) return;
-    currentView = viewName;
+    if (currentView === "qr" && viewName !== "qr") stopCameraScanner();
 
+    currentView = viewName;
     document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
     const target = $("view-" + viewName);
     if (target) target.classList.add("active");
@@ -158,34 +307,128 @@
     });
 
     const keys = VIEW_TITLE_KEYS[viewName];
-    $("page-title").textContent = t(keys[0]);
-    $("page-subtitle").textContent = t(keys[1]);
+    setText("page-title", t(keys[0]));
+    setText("page-subtitle", t(keys[1]));
     closeSidebar();
 
     if (viewName === "overview") loadDashboard();
-    if (viewName === "history") loadHistory();
     if (viewName === "analytics") loadAnalytics();
+    if (viewName === "history") loadHistory();
     if (viewName === "reports") loadReports();
-    if (viewName === "privacy") loadPrivacySettings();
-    if (viewName === "about") loadIntegrationsStatus();
+    if (viewName === "settings") loadPrivacySettings();
+    if (viewName === "help") loadHelpSupport();
+    if (viewName === "admin" && window.SafeLinkV2) window.SafeLinkV2.loadAdminDashboard();
+    if (window.SafeLinkNext && window.SafeLinkNext.onViewChange) window.SafeLinkNext.onViewChange(viewName);
   }
 
   function openSidebar() {
-    $("sidebar").classList.add("open");
-    $("sidebar-backdrop").classList.add("open");
+    const sb = $("sidebar");
+    const bd = $("sidebar-backdrop");
+    if (sb) sb.classList.add("open");
+    if (bd) bd.classList.add("open");
   }
 
   function closeSidebar() {
-    $("sidebar").classList.remove("open");
-    $("sidebar-backdrop").classList.remove("open");
+    const sb = $("sidebar");
+    const bd = $("sidebar-backdrop");
+    if (sb) sb.classList.remove("open");
+    if (bd) bd.classList.remove("open");
+  }
+
+  function toggleSidebarCollapse() {
+    const sb = $("sidebar");
+    if (!sb) return;
+    const isCollapsed = sb.classList.toggle("collapsed");
+    writeStorage("safelink_sidebar_collapsed", isCollapsed ? "1" : "0");
   }
 
   function bindCounter(inputEl, counterEl, maxLen) {
+    if (!inputEl || !counterEl) return;
     const update = () => {
       counterEl.textContent = inputEl.value.length.toLocaleString() + " / " + maxLen.toLocaleString();
     };
     inputEl.addEventListener("input", update);
     update();
+  }
+
+  let activeScanStageTimer = null;
+
+  function renderLoadingSkeleton(slot, statusText) {
+    if (!slot) return;
+    if (activeScanStageTimer) {
+      window.clearInterval(activeScanStageTimer);
+      activeScanStageTimer = null;
+    }
+
+    const stages = [
+      "1. Initialising security engine",
+      "2. Analysing submitted content",
+      "3. Detecting suspicious keywords",
+      "4. Checking URLs and domains",
+      "5. Running AI/ML detection",
+      "6. Calculating threat score",
+      "7. Generating security report",
+    ];
+
+    const card = createEl("article", "card skeleton-card");
+    const consoleGrid = createEl("div", "ai-scan-console");
+
+    const ringWrap = createEl("div", "ai-scan-ring-wrap");
+    ringWrap.setAttribute("aria-hidden", "true");
+    ringWrap.appendChild(createEl("div", "ai-ring ai-ring-outer"));
+    ringWrap.appendChild(createEl("div", "ai-ring ai-ring-mid"));
+    ringWrap.appendChild(createEl("div", "ai-ring ai-ring-inner"));
+    ringWrap.appendChild(createEl("span", "ai-scan-core-pct", "AI SCAN"));
+
+    const right = createEl("div");
+    const sweepLbl = createEl("div", "scan-sweep-label", statusText || stages[0] + "...");
+    right.appendChild(sweepLbl);
+    right.appendChild(
+      createEl(
+        "div",
+        "scan-honest-note",
+        "Awaiting real backend response — individual stages are queued until the server completes analysis."
+      )
+    );
+    const track = createEl("div", "scan-sweep-track");
+    track.appendChild(createEl("div", "scan-sweep-bar"));
+    right.appendChild(track);
+
+    const list = createEl("ul", "ai-stages-list");
+    const stageNodes = stages.map((label, idx) => {
+      const li = createEl("li", "ai-stage-item" + (idx === 0 ? " active" : ""));
+      li.appendChild(createEl("span", "ai-stage-dot"));
+      li.appendChild(createEl("span", "", label));
+      list.appendChild(li);
+      return li;
+    });
+    right.appendChild(list);
+
+    consoleGrid.appendChild(ringWrap);
+    consoleGrid.appendChild(right);
+    card.appendChild(consoleGrid);
+    card.appendChild(createEl("div", "skeleton-line w-70"));
+    card.appendChild(createEl("div", "skeleton-line w-100"));
+    slot.replaceChildren(card);
+    if (window.SafeLinkNext && window.SafeLinkNext.attachAiBrainCanvas) {
+      window.SafeLinkNext.attachAiBrainCanvas(card);
+    }
+
+    let stageIdx = 0;
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!prefersReduced) {
+      activeScanStageTimer = window.setInterval(() => {
+        if (!card.isConnected) {
+          window.clearInterval(activeScanStageTimer);
+          activeScanStageTimer = null;
+          return;
+        }
+        stageIdx = (stageIdx + 1) % stages.length;
+        stageNodes.forEach((node, i) => node.classList.toggle("active", i === stageIdx));
+        sweepLbl.textContent = stages[stageIdx] + "...";
+      }, 650);
+    }
   }
 
   async function apiRequest(url, options) {
@@ -209,40 +452,282 @@
 
   async function checkHealth() {
     const dot = $("api-status-dot");
+    const sysDot = $("sys-dot-api");
     const text = $("api-status-text");
     try {
       const data = await apiRequest("/api/health");
-      dot.className = "status-dot online";
-      text.textContent = "API Online (" + (data.ml_model_loaded ? "ML Active" : "Fallback") + ")";
+      if (dot) dot.className = "status-dot online";
+      if (sysDot) sysDot.className = "status-dot online";
+      if (text) text.textContent = "API Online (" + (data.ml_model_loaded ? "ML Active" : "Fallback") + ")";
+      setText(
+        "hero-engine-badge",
+        data.ml_model_loaded
+          ? "AI/ML Calibrated Classifier + Heuristic Defense Online"
+          : "Heuristic Fallback Defense Online"
+      );
+      setText("sys-posture-text", "Online (FastAPI)");
+      setText("sys-ai-text", data.ml_model_loaded ? "Calibrated ML + Lexical" : "Heuristic Fallback");
+      try {
+        const [intStatus, privStatus] = await Promise.all([
+          apiRequest("/api/integrations/status"),
+          apiRequest("/api/privacy/settings"),
+        ]);
+        const ti = intStatus.threat_intelligence || {};
+        const tiEnabled = Boolean(ti.google_safe_browsing_configured || ti.virustotal_configured);
+        setText("sys-intel-text", tiEnabled ? "API Feeds Configured" : "Offline Lexical Only");
+        setText(
+          "sys-privacy-text",
+          privStatus.store_history ? "Zero Raw Text • SQLite Summaries" : "In-Memory Only (Zero Storage)"
+        );
+      } catch (_) {
+        // Non-fatal metadata enrichment
+      }
     } catch (_) {
-      dot.className = "status-dot offline";
-      text.textContent = "API Disconnected";
+      if (dot) dot.className = "status-dot offline";
+      if (sysDot) sysDot.className = "status-dot offline";
+      if (text) text.textContent = "API Disconnected";
+      setText("hero-engine-badge", "Backend Offline");
+      setText("sys-posture-text", "Disconnected");
+      setText("sys-ai-text", "Unavailable");
     }
   }
 
-  // Dashboard
+  // Dashboard & Interactive Charts
+  function redrawOverviewCharts() {
+    if (!lastDashboardData) return;
+    activityHitPoints = drawActivityLineChartOn("activity-line-chart", lastDashboardData.activity_series || []);
+    donutHitSegments = drawDonutChartOn("risk-donut-chart", "donut-legend", [
+      { label: t("risk_low") + " (0-30)", value: lastDashboardData.low_risk_count ?? 0, color: "#10B981" },
+      { label: t("tier_suspicious") + " (31-60)", value: lastDashboardData.medium_risk_count ?? 0, color: "#F59E0B" },
+      { label: t("tier_high") + " (61-100)", value: lastDashboardData.high_risk_count ?? 0, color: "#EF4444" },
+    ], "Total Scans");
+    dashCategoryHits = drawCategoryChartOn("dashboard-category-chart", lastDashboardData.top_categories || []);
+    channelHitBars = drawChannelBarChartOn("channel-bar-chart", lastDashboardData.channel_breakdown || {});
+    if (currentView === "analytics" && lastAnalyticsData) redrawAnalyticsCharts();
+  }
+
+  function renderDashboardAlerts(threats) {
+    const box = $("dashboard-alerts-list");
+    if (!box) return;
+    box.replaceChildren();
+    if (!threats || threats.length === 0) {
+      const empty = createEl("div", "spec-item");
+      empty.appendChild(createEl("strong", "", "No Active High/Medium Alerts"));
+      empty.appendChild(createEl("span", "", "Recent scans are clear. Run a phishing URL, email, SMS, or QR check to inspect live detections."));
+      box.appendChild(empty);
+      return;
+    }
+    threats.slice(0, 4).forEach((row) => {
+      const item = createEl("div", "alert-feed-item" + (row.risk_level === "Medium Risk" ? " med" : ""));
+      const info = createEl("div");
+      info.appendChild(createEl("strong", "", "#" + row.id + " " + String(row.analysis_type || "").toUpperCase() + " — " + localizedSeverityLabel(row)));
+      info.appendChild(createEl("span", "", row.summary || "-"));
+      item.appendChild(info);
+      item.appendChild(createEl("span", "risk-pill " + severityClass(row.severity_tier || row.risk_level, row.risk_score), row.risk_score + "/100"));
+      box.appendChild(item);
+    });
+  }
+
   async function loadDashboard() {
     try {
       const data = await apiRequest("/api/dashboard");
-      $("kpi-total").textContent = String(data.total_analyses ?? 0);
-      $("kpi-phishing").textContent = String(data.phishing_detected ?? 0);
-      $("kpi-legit").textContent = String(data.legitimate_messages ?? 0);
-      $("kpi-high-urls").textContent = String(data.high_risk_urls ?? 0);
-      $("kpi-medium").textContent = String(data.medium_risk_count ?? 0);
-      $("kpi-low").textContent = String(data.low_risk_count ?? 0);
-      $("avg-score-badge").textContent = "Avg Score: " + Math.round(data.average_risk_score ?? 0);
+      lastDashboardData = data;
+      setText("kpi-urls-scanned", data.urls_scanned_count ?? 0);
+      setText("kpi-total-meta", "All-channel telemetry: " + String(data.total_analyses ?? 0) + " scans");
+      setText("kpi-safe-urls", data.safe_urls_count ?? 0);
+      setText("kpi-phishing", data.phishing_detected ?? 0);
+      setText("kpi-high-msgs", data.high_risk_messages_count ?? 0);
+      setText(
+        "kpi-high-meta",
+        "High: " + String(data.high_risk_count ?? 0) + " • Critical: " + String(data.critical_risk_count ?? 0)
+      );
+      setText(
+        "kpi-suspicious-meta",
+        "Total Flagged Messages (Med+High): " + String(data.suspicious_messages_count ?? 0)
+      );
+      setText("avg-score-badge", "Avg Score: " + Math.round(data.average_risk_score ?? 0));
 
-      drawDonutChart(data.low_risk_count ?? 0, data.medium_risk_count ?? 0, data.high_risk_count ?? 0);
-      drawChannelBarChart(data.channel_breakdown || {});
+      redrawOverviewCharts();
+      renderDashboardAlerts(data.recent_threats || []);
       renderRecentTable($("dashboard-recent-tbody"), data.recent_analyses || [], false);
+
+      // Seed Notification Center once from real high/medium rows if empty
+      if (notifications.length === 0 && Array.isArray(data.recent_analyses)) {
+        const flagged = data.recent_analyses.filter((r) => r.risk_level !== "Low Risk").slice(0, 4);
+        flagged.forEach((r) => {
+          notifications.push({
+            title: "#" + r.id + " " + String(r.analysis_type || "").toUpperCase() + " (" + r.risk_level + ")",
+            body: r.summary,
+            severity: "high",
+            time: formatTimestamp(r.created_at),
+          });
+        });
+        unreadNotifs = notifications.length;
+        renderNotifications();
+      }
     } catch (err) {
       showToast(err.message, "error");
     }
   }
 
-  function drawDonutChart(low, medium, high) {
-    const canvas = $("risk-donut-chart");
+  function drawActivityLineChartOn(canvasId, series) {
+    const canvas = $(canvasId);
+    if (!canvas) return [];
     const ctx = canvas.getContext("2d");
+    const pal = getThemeChartPalette();
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const hits = [];
+
+    if (!series || series.length === 0) {
+      ctx.fillStyle = pal.muted;
+      ctx.font = "13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Run scans across URL, Email, SMS, or QR to plot real detection activity.", w / 2, h / 2);
+      return hits;
+    }
+
+    const padLeft = 44;
+    const padRight = 24;
+    const padTop = 22;
+    const padBottom = 34;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    const maxVal = Math.max(4, ...series.map((s) => Math.max(s.total || 0, s.threats || 0)));
+    const axisMax = Math.ceil(maxVal / 4) * 4;
+
+    ctx.strokeStyle = pal.grid;
+    ctx.lineWidth = 1;
+    ctx.fillStyle = pal.muted;
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+
+    for (let i = 0; i <= 4; i++) {
+      const y = padTop + (plotH * i) / 4;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(w - padRight, y);
+      ctx.stroke();
+      ctx.fillText(String(Math.round(axisMax * (1 - i / 4))), padLeft - 8, y);
+    }
+
+    // Top-right inline chart legend
+    ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#22D3EE";
+    ctx.fillRect(w - 196, 8, 10, 10);
+    ctx.fillStyle = pal.label;
+    ctx.fillText("Total Scans", w - 181, 13);
+    ctx.fillStyle = "#EF4444";
+    ctx.fillRect(w - 98, 8, 10, 10);
+    ctx.fillStyle = pal.label;
+    ctx.fillText("Threats", w - 83, 13);
+
+    const ptsTotal = [];
+    const ptsThreats = [];
+    series.forEach((pt, idx) => {
+      const x = series.length === 1 ? padLeft + plotW / 2 : padLeft + (idx / (series.length - 1)) * plotW;
+      const yTot = padTop + plotH - ((pt.total || 0) / axisMax) * plotH;
+      const yThr = padTop + plotH - ((pt.threats || 0) / axisMax) * plotH;
+      ptsTotal.push({ x, y: yTot, data: pt });
+      ptsThreats.push({ x, y: yThr, data: pt });
+    });
+
+    if (series.length === 1) {
+      const p0 = ptsTotal[0];
+      const t0 = ptsThreats[0];
+      // Vertical guide + twin side-by-side summary bars for clear single-day view
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = pal.grid;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, padTop);
+      ctx.lineTo(p0.x, padTop + plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      const barW = 28;
+      ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+      ctx.fillRect(p0.x - barW - 4, p0.y, barW, padTop + plotH - p0.y);
+      ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+      ctx.fillRect(t0.x + 4, t0.y, barW, padTop + plotH - t0.y);
+    } else {
+      // Area fill under Total Scans
+      ctx.beginPath();
+      ptsTotal.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.lineTo(ptsTotal[ptsTotal.length - 1].x, padTop + plotH);
+      ctx.lineTo(ptsTotal[0].x, padTop + plotH);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
+      ctx.fill();
+
+      // Line: Total Scans (#22D3EE)
+      ctx.beginPath();
+      ptsTotal.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = "#22D3EE";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Line: Flagged Threats (#EF4444)
+      ctx.beginPath();
+      ptsThreats.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = "#EF4444";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Nodes + Dates
+    ctx.font = "11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ptsTotal.forEach((p, idx) => {
+      const tPt = ptsThreats[idx];
+      const xTot = series.length === 1 ? p.x - 18 : p.x;
+      const xThr = series.length === 1 ? tPt.x + 18 : tPt.x;
+      ctx.fillStyle = "#22D3EE";
+      ctx.beginPath();
+      ctx.arc(xTot, p.y, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#EF4444";
+      ctx.beginPath();
+      ctx.arc(xThr, tPt.y, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (series.length === 1) {
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = "#22D3EE";
+        ctx.fillText(String(p.data.total || 0), xTot, p.y - 7);
+        ctx.fillStyle = "#EF4444";
+        ctx.fillText(String(p.data.threats || 0), xThr, tPt.y - 7);
+        ctx.font = "11px Segoe UI, sans-serif";
+        ctx.textBaseline = "top";
+      }
+
+      ctx.fillStyle = pal.label;
+      const lbl = p.data.date.length >= 10 ? p.data.date.slice(5) : p.data.date;
+      ctx.fillText(lbl, p.x, padTop + plotH + 10);
+
+      hits.push({
+        x: xTot,
+        y: p.y,
+        text: p.data.date + " • Total: " + p.data.total + " • Threats: " + p.data.threats,
+      });
+    });
+    return hits;
+  }
+
+  function drawDonutChartOn(canvasId, legendId, segments, centerSubLabel) {
+    const canvas = $(canvasId);
+    if (!canvas) return [];
+    const ctx = canvas.getContext("2d");
+    const pal = getThemeChartPalette();
     const w = canvas.width;
     const h = canvas.height;
     const cx = w / 2;
@@ -251,17 +736,13 @@
     const lw = 22;
 
     ctx.clearRect(0, 0, w, h);
-    const total = low + medium + high;
-    const segments = [
-      { label: t("risk_low") + " (0-30)", value: low, color: "#10b981" },
-      { label: t("risk_medium") + " (31-60)", value: medium, color: "#f59e0b" },
-      { label: t("risk_high") + " (61-100)", value: high, color: "#ef4444" },
-    ];
+    const hitSegments = [];
+    const total = segments.reduce((acc, s) => acc + (s.value || 0), 0);
 
     if (total === 0) {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.strokeStyle = pal.grid;
       ctx.lineWidth = lw;
       ctx.stroke();
     } else {
@@ -274,46 +755,53 @@
         ctx.strokeStyle = seg.color;
         ctx.lineWidth = lw;
         ctx.stroke();
+        hitSegments.push({ start, end: start + slice, seg, total });
         start += slice;
       });
     }
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = pal.primary;
     ctx.font = "700 26px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(total), cx, cy - 8);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "500 12px Segoe UI, sans-serif";
-    ctx.fillText(t("kpi_total"), cx, cy + 16);
+    ctx.fillStyle = pal.muted;
+    ctx.font = "500 11px Segoe UI, sans-serif";
+    ctx.fillText(centerSubLabel || "Total Scans", cx, cy + 16);
 
-    const legend = $("donut-legend");
-    legend.replaceChildren();
-    segments.forEach((seg) => {
-      const row = createEl("div", "legend-item");
-      const left = createEl("span", "legend-label");
-      const swatch = createEl("span", "legend-swatch");
-      swatch.style.backgroundColor = seg.color;
-      left.appendChild(swatch);
-      left.appendChild(createEl("span", "", seg.label));
-      const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
-      row.appendChild(left);
-      row.appendChild(createEl("strong", "", seg.value + " (" + pct + "%)"));
-      legend.appendChild(row);
-    });
+    const legend = $(legendId);
+    if (legend) {
+      legend.replaceChildren();
+      segments.forEach((seg) => {
+        const row = createEl("div", "legend-item");
+        const left = createEl("span", "legend-label");
+        const swatch = createEl("span", "legend-swatch");
+        swatch.style.backgroundColor = seg.color;
+        left.appendChild(swatch);
+        left.appendChild(createEl("span", "", seg.label));
+        const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
+        row.appendChild(left);
+        row.appendChild(createEl("strong", "", seg.value + " (" + pct + "%)"));
+        legend.appendChild(row);
+      });
+    }
+    return hitSegments;
   }
 
-  function drawChannelBarChart(breakdown) {
-    const canvas = $("channel-bar-chart");
+  function drawChannelBarChartOn(canvasId, breakdown, channelsOverride) {
+    const canvas = $(canvasId);
+    if (!canvas) return [];
     const ctx = canvas.getContext("2d");
+    const pal = getThemeChartPalette();
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+    const hits = [];
 
-    const channels = [
+    const channels = channelsOverride || [
+      { key: "url", label: "URL" },
       { key: "email", label: "Email" },
       { key: "sms", label: "SMS" },
-      { key: "url", label: "URL" },
       { key: "qr", label: "QR" },
     ];
 
@@ -332,9 +820,9 @@
     });
     const axisMax = maxVal <= 4 ? 4 : Math.ceil(maxVal / 4) * 4;
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1;
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = pal.muted;
     ctx.font = "11px Segoe UI, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -354,9 +842,9 @@
     channels.forEach((ch, idx) => {
       const s = breakdown[ch.key] || { low: 0, medium: 0, high: 0 };
       const segments = [
-        { val: s.low || 0, color: "#10b981" },
-        { val: s.medium || 0, color: "#f59e0b" },
-        { val: s.high || 0, color: "#ef4444" },
+        { val: s.low || 0, color: "#10B981" },
+        { val: s.medium || 0, color: "#F59E0B" },
+        { val: s.high || 0, color: "#EF4444" },
       ];
       const total = segments.reduce((acc, seg) => acc + seg.val, 0);
       const x = padLeft + idx * slotW + (slotW - barW) / 2;
@@ -370,25 +858,35 @@
         ctx.fillRect(x, yCur, barW, segH);
       });
 
-      ctx.fillStyle = "#cbd5e1";
+      hits.push({
+        x,
+        y: yCur,
+        w: barW,
+        h: padTop + plotH - yCur,
+        text: ch.label + " • Low/Safe: " + (s.low || 0) + " • Suspicious: " + (s.medium || 0) + " • High/Crit: " + (s.high || 0),
+      });
+
+      ctx.fillStyle = pal.label;
       ctx.font = "600 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.fillText(ch.label, x + barW / 2, padTop + plotH + 10);
 
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = pal.primary;
       ctx.font = "600 11px Segoe UI, sans-serif";
       ctx.textBaseline = "bottom";
       ctx.fillText(String(total), x + barW / 2, yCur - 4);
     });
+    return hits;
   }
 
   function renderRecentTable(tbody, rows, includeDelete) {
+    if (!tbody) return;
     tbody.replaceChildren();
     const cols = includeDelete ? 8 : 5;
     if (!rows || rows.length === 0) {
       const tr = createEl("tr");
-      const td = createEl("td", "empty-cell", "No scans recorded yet.");
+      const td = createEl("td", "empty-cell", "No scans match your query yet.");
       td.colSpan = cols;
       tr.appendChild(td);
       tbody.appendChild(tr);
@@ -397,8 +895,8 @@
 
     rows.forEach((item) => {
       const tr = createEl("tr");
-      if (includeDelete) tr.appendChild(createEl("td", "", "#" + item.id));
-      tr.appendChild(createEl("td", "", formatTimestamp(item.created_at)));
+      if (includeDelete) tr.appendChild(createEl("td", "cell-nowrap", "#" + item.id));
+      tr.appendChild(createEl("td", "cell-nowrap", formatTimestamp(item.created_at)));
 
       const chTd = createEl("td");
       chTd.appendChild(createEl("span", "badge badge-neutral", (item.analysis_type || "").toUpperCase()));
@@ -410,18 +908,20 @@
       const track = createEl("div", "score-track");
       const fill = createEl("div", "score-fill");
       fill.style.width = Math.min(100, Math.max(0, item.risk_score)) + "%";
-      fill.style.backgroundColor = riskColor(item.risk_score);
+      fill.style.backgroundColor = riskColor(item.risk_score, item.severity_tier);
       track.appendChild(fill);
       wrap.appendChild(track);
       scoreTd.appendChild(wrap);
       tr.appendChild(scoreTd);
 
       const levelTd = createEl("td");
-      levelTd.appendChild(createEl("span", "risk-pill " + riskClass(item.risk_level), localizedRiskLabel(item.risk_level)));
+      levelTd.appendChild(
+        createEl("span", "risk-pill " + severityClass(item.severity_tier || item.risk_level, item.risk_score), localizedSeverityLabel(item))
+      );
       tr.appendChild(levelTd);
 
-      if (includeDelete) tr.appendChild(createEl("td", "", item.indicator_count ?? 0));
-      tr.appendChild(createEl("td", "", item.summary || "-"));
+      if (includeDelete) tr.appendChild(createEl("td", "cell-nowrap", item.indicator_count ?? 0));
+      tr.appendChild(createEl("td", "cell-summary", item.summary || "-"));
 
       if (includeDelete) {
         const actTd = createEl("td");
@@ -436,13 +936,16 @@
     });
   }
 
-  // History & Privacy Actions
+  // History & Search Actions
   async function loadHistory() {
-    const channel = $("history-type-filter").value;
-    const riskLevel = $("history-risk-filter").value;
+    const channel = $("history-type-filter") ? $("history-type-filter").value : "";
+    const riskLevel = $("history-risk-filter") ? $("history-risk-filter").value : "";
+    const searchVal = $("history-search-input") ? $("history-search-input").value.trim() : "";
+
     const params = new URLSearchParams({ limit: "50" });
     if (channel) params.set("analysis_type", channel);
     if (riskLevel) params.set("risk_level", riskLevel);
+    if (searchVal) params.set("search", searchVal);
 
     try {
       const data = await apiRequest("/api/history?" + params.toString());
@@ -464,47 +967,218 @@
   }
 
   async function clearAllHistory() {
-    try {
-      await apiRequest("/api/history", { method: "DELETE" });
-      showToast(t("toast_history_cleared"), "success");
-      loadHistory();
-      loadDashboard();
-    } catch (err) {
-      showToast(err.message, "error");
+    const runDelete = async () => {
+      try {
+        await apiRequest("/api/history", { method: "DELETE" });
+        lastAnalyticsData = null;
+        notifications = [];
+        unreadNotifs = 0;
+        renderNotifications();
+        showToast(t("toast_history_cleared"), "success");
+        loadHistory();
+        loadDashboard();
+        if (currentView === "reports") loadReports();
+        if (currentView === "analytics") loadAnalytics();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    };
+    if (window.SafeLinkNext && window.SafeLinkNext.openConfirm) {
+      window.SafeLinkNext.openConfirm(
+        "Clear All Scan History?",
+        "This permanently deletes all anonymized scan summary rows stored in SQLite.",
+        runDelete
+      );
+    } else {
+      await runDelete();
     }
   }
 
-  // Analytics & ML Evaluation
-  async function loadAnalytics() {
+  // Threat Intelligence Hub
+  async function loadHelpSupport() {
     try {
-      const [dash, evalData] = await Promise.all([
-        apiRequest("/api/dashboard"),
+      const [statusData, evalData] = await Promise.all([
+        apiRequest("/api/integrations/status"),
         apiRequest("/api/model/evaluation"),
       ]);
-      drawCategoryChart(dash.top_categories || []);
-      renderMlEvaluation(evalData);
+
+      const feedList = $("intel-feeds-list");
+      if (feedList) {
+        feedList.replaceChildren();
+        const ti = statusData.threat_intelligence || {};
+        setText("intel-engine-badge", evalData.ml_model_loaded ? "ML + Offline Lexical" : "Heuristic Fallback");
+        [
+          ["ML Phishing Engine", evalData.ml_model_loaded ? "Active — Calibrated scikit-learn Logistic Regression" : "Heuristic Fallback Active"],
+          ["Offline Lexical URL Analyzer", "Active — 100% Zero-Execution (IDN/Punycode, IP, Shortener & Spoofing)"],
+          ["Google Safe Browsing API v4", ti.google_safe_browsing_configured ? "Configured via environment variable" : "Not Configured (Offline mode active; configure GOOGLE_SAFE_BROWSING_API_KEY)"],
+          ["VirusTotal API v3", ti.virustotal_configured ? "Configured via environment variable" : "Not Configured (Offline mode active; configure VIRUSTOTAL_API_KEY)"],
+        ].forEach(([title, desc]) => {
+          const item = createEl("div", "spec-item");
+          item.appendChild(createEl("strong", "", title));
+          item.appendChild(createEl("span", "", desc));
+          feedList.appendChild(item);
+        });
+      }
+
+      const sigGrid = $("intel-signals-grid");
+      if (sigGrid) {
+        sigGrid.replaceChildren();
+        const rep = evalData.report || {};
+        const renderGroup = (heading, rows) => {
+          const card = createEl("div", "spec-list");
+          card.appendChild(createEl("strong", "", heading));
+          (rows || []).slice(0, 6).forEach((row) => {
+            const item = createEl("div", "spec-item");
+            item.appendChild(createEl("strong", "", row.feature));
+            item.appendChild(createEl("span", "", "Coefficient Weight: " + row.weight));
+            card.appendChild(item);
+          });
+          sigGrid.appendChild(card);
+        };
+        renderGroup("Top Phishing Indicators", rep.top_phishing_indicators);
+        renderGroup("Top Legitimate Indicators", rep.top_legitimate_indicators);
+      }
+
+      const msList = $("ms-integrations-list");
+      if (msList) {
+        msList.replaceChildren();
+        (statusData.microsoft?.services || []).forEach((svc) => {
+          const row = createEl("div", "roadmap-item");
+          row.appendChild(createEl("span", "roadmap-badge", svc.configured ? "Configured" : "Not Configured"));
+          const info = createEl("div");
+          info.appendChild(createEl("strong", "", svc.name + " (" + (svc.active ? "Active" : "Inactive") + ")"));
+          info.appendChild(createEl("p", "", svc.purpose + " Auth: " + svc.auth_method));
+          row.appendChild(info);
+          msList.appendChild(row);
+        });
+      }
     } catch (err) {
       showToast(err.message, "error");
     }
   }
 
-  function drawCategoryChart(categories) {
-    const canvas = $("category-bar-chart");
+  // Threat Analytics & Dedicated Reports (Date-Range Filters + Daily/Weekly + PDF/JSON)
+  function redrawAnalyticsCharts() {
+    if (!lastAnalyticsData) return;
+    const cadence = $("analytics-cadence-select")?.value || "daily";
+    const series = cadence === "weekly" ? (lastAnalyticsData.weekly_series || []) : (lastAnalyticsData.activity_series || []);
+    analyticsActivityHits = drawActivityLineChartOn("analytics-activity-chart", series);
+    categoryHitBars = drawCategoryChartOn("category-bar-chart", lastAnalyticsData.top_categories || []);
+
+    const bd = lastAnalyticsData.channel_breakdown || {};
+    const allChMeta = [
+      { key: "url", label: "URL" },
+      { key: "email", label: "Email" },
+      { key: "sms", label: "SMS" },
+      { key: "qr", label: "QR" },
+      { key: "domain", label: "Dom" },
+      { key: "email_auth", label: "Auth" },
+      { key: "screenshot", label: "OCR" },
+      { key: "call", label: "Call" },
+      { key: "upi", label: "UPI" },
+      { key: "job_lottery", label: "Job" },
+    ];
+    const activeChannels = allChMeta.filter((ch, idx) => {
+      if (idx < 4) return true;
+      const b = bd[ch.key];
+      return b && ((b.low || 0) + (b.medium || 0) + (b.high || 0) > 0);
+    });
+    analyticsChannelHits = drawChannelBarChartOn("analytics-channel-chart", bd, activeChannels);
+
+    const urlBucket = bd.url || { low: 0, medium: 0, high: 0 };
+    const qrBucket = bd.qr || { low: 0, medium: 0, high: 0 };
+    analyticsUrlDonutHits = drawDonutChartOn("analytics-url-risk-chart", "analytics-url-legend", [
+      { label: t("risk_low") + " (0-30)", value: (urlBucket.low || 0) + (qrBucket.low || 0), color: "#10B981" },
+      { label: t("tier_suspicious") + " (31-60)", value: (urlBucket.medium || 0) + (qrBucket.medium || 0), color: "#F59E0B" },
+      { label: t("tier_high") + " (61-100)", value: (urlBucket.high || 0) + (qrBucket.high || 0), color: "#EF4444" },
+    ], "URL + QR");
+
+    analyticsMsgHitBars = drawChannelBarChartOn("analytics-msg-chart", bd, [
+      { key: "email", label: "Email" },
+      { key: "sms", label: "SMS" },
+    ]);
+  }
+
+  async function loadAnalytics() {
+    const daysVal = $("analytics-days-filter")?.value || "";
+    const qs = daysVal ? "?days=" + encodeURIComponent(daysVal) : "";
+    try {
+      const [dash, evalData] = await Promise.all([
+        apiRequest("/api/dashboard" + qs),
+        apiRequest("/api/model/evaluation"),
+      ]);
+      lastAnalyticsData = dash;
+      lastCategoryData = dash.top_categories || [];
+      redrawAnalyticsCharts();
+      if (window.SafeLinkV2 && window.SafeLinkV2.updateAnalyticsSourceStrip) {
+        window.SafeLinkV2.updateAnalyticsSourceStrip(dash);
+      }
+      if (window.SafeLinkV2 && window.SafeLinkV2.loadAnalyticsAvailability) {
+        window.SafeLinkV2.loadAnalyticsAvailability();
+      }
+      renderMlEvaluation(evalData);
+      renderRecentTable($("analytics-threats-tbody"), dash.recent_threats || [], false);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  async function loadReports() {
+    const daysVal = $("reports-days-filter")?.value || "";
+    const qs = daysVal ? "?days=" + encodeURIComponent(daysVal) : "";
+    try {
+      const [reportSummary, dash] = await Promise.all([
+        apiRequest("/api/reports/summary" + qs),
+        apiRequest("/api/dashboard" + qs),
+      ]);
+      renderReportSummary(reportSummary);
+      renderRecentTable($("reports-threats-tbody"), dash.recent_threats || [], false);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  function renderReportSummary(report) {
+    const tel = report.telemetry || {};
+    const box = $("report-summary-cards");
+    if (!box) return;
+    box.replaceChildren();
+    [
+      [t("kpi_total"), tel.total_analyses ?? 0],
+      [t("kpi_urls_scanned"), tel.urls_scanned_count ?? 0],
+      [t("kpi_phishing"), tel.phishing_detected ?? 0],
+      [t("kpi_high_msgs"), tel.high_risk_messages_count ?? 0],
+      [t("kpi_safe_urls"), tel.safe_urls_count ?? 0],
+      ["ML Test Accuracy", report.model_evaluation?.test_metrics ? (report.model_evaluation.test_metrics.accuracy * 100).toFixed(1) + "%" : "N/A"],
+    ].forEach(([lbl, val]) => {
+      const c = createEl("div", "metric-mini-card");
+      c.appendChild(createEl("span", "metric-mini-label", lbl));
+      c.appendChild(createEl("span", "metric-mini-val", val));
+      box.appendChild(c);
+    });
+  }
+
+  function drawCategoryChartOn(canvasId, categories) {
+    const canvas = $(canvasId);
+    if (!canvas) return [];
     const ctx = canvas.getContext("2d");
+    const pal = getThemeChartPalette();
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
+    const hits = [];
 
     if (!categories || categories.length === 0) {
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = pal.muted;
       ctx.font = "13px Segoe UI, sans-serif";
       ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText("Run scans to populate triggered threat category analytics.", w / 2, h / 2);
-      return;
+      return hits;
     }
 
     const maxCount = Math.max(1, ...categories.map((c) => c.count));
-    const padLeft = 170;
+    const padLeft = 175;
     const padRight = 36;
     const rowH = Math.min(34, (h - 24) / categories.length);
 
@@ -513,155 +1187,173 @@
       const barMaxW = w - padLeft - padRight;
       const barW = (item.count / maxCount) * barMaxW;
 
-      ctx.fillStyle = "#cbd5e1";
+      ctx.fillStyle = pal.label;
       ctx.font = "12px Segoe UI, sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(String(item.category).slice(0, 24), padLeft - 10, y + 11);
 
-      ctx.fillStyle = "#0078d4";
+      ctx.fillStyle = "#1677FF";
       ctx.fillRect(padLeft, y + 3, barW, 16);
 
-      ctx.fillStyle = "#ffffff";
+      hits.push({
+        x: padLeft,
+        y: y + 3,
+        w: Math.max(barW, 20),
+        h: 18,
+        text: item.category + ": " + item.count + " triggers",
+      });
+
+      ctx.fillStyle = pal.primary;
       ctx.textAlign = "left";
       ctx.fillText(String(item.count), padLeft + barW + 8, y + 11);
     });
+    return hits;
   }
 
   function renderMlEvaluation(evalData) {
     const report = evalData.report || {};
-    $("ml-model-name").textContent = report.model_name || "ML Classifier";
-    $("ml-status-badge").textContent = evalData.ml_model_loaded ? "ML Active" : "Fallback Active";
+    setText("ml-model-name", report.model_name || "ML Classifier");
+    setText("ml-status-badge", evalData.ml_model_loaded ? "ML Active" : "Fallback Active");
 
     const metrics = report.test_metrics || {};
-    const ds = report.dataset || {};
-    const grid = $("ml-metrics-grid");
-    grid.replaceChildren();
-
-    const cards = [
-      ["Accuracy", metrics.accuracy != null ? (metrics.accuracy * 100).toFixed(1) + "%" : "-"],
-      ["Precision", metrics.precision != null ? (metrics.precision * 100).toFixed(1) + "%" : "-"],
-      ["Recall", metrics.recall != null ? (metrics.recall * 100).toFixed(1) + "%" : "-"],
-      ["F1-Score", metrics.f1_score != null ? (metrics.f1_score * 100).toFixed(1) + "%" : "-"],
-      ["False Positive Rate", metrics.false_positive_rate != null ? (metrics.false_positive_rate * 100).toFixed(1) + "%" : "-"],
-      ["Train / Test Rows", (ds.train_samples || 0) + " / " + (ds.test_samples || 0)],
-    ];
-    cards.forEach(([label, val]) => {
-      const box = createEl("div", "metric-mini-card");
-      box.appendChild(createEl("span", "metric-mini-label", label));
-      box.appendChild(createEl("span", "metric-mini-val", val));
-      grid.appendChild(box);
-    });
-
     const cm = report.confusion_matrix || {};
+    const ds = report.dataset || {};
+    const fnRate = cm.fn != null && cm.tp != null && (cm.fn + cm.tp) > 0
+      ? ((cm.fn / (cm.fn + cm.tp)) * 100).toFixed(1) + "%"
+      : "-";
+    const grid = $("ml-metrics-grid");
+    if (grid) {
+      grid.replaceChildren();
+      [
+        ["Accuracy", metrics.accuracy != null ? (metrics.accuracy * 100).toFixed(1) + "%" : "-"],
+        ["Precision", metrics.precision != null ? (metrics.precision * 100).toFixed(1) + "%" : "-"],
+        ["Recall", metrics.recall != null ? (metrics.recall * 100).toFixed(1) + "%" : "-"],
+        ["F1-Score", metrics.f1_score != null ? (metrics.f1_score * 100).toFixed(1) + "%" : "-"],
+        ["False Positive Rate", metrics.false_positive_rate != null ? (metrics.false_positive_rate * 100).toFixed(1) + "%" : "-"],
+        ["False Negative Rate", fnRate],
+        ["Train / Test Rows", (ds.train_samples || 0) + " / " + (ds.test_samples || 0)],
+      ].forEach(([label, val]) => {
+        const box = createEl("div", "metric-mini-card");
+        box.appendChild(createEl("span", "metric-mini-label", label));
+        box.appendChild(createEl("span", "metric-mini-val", val));
+        grid.appendChild(box);
+      });
+    }
+
     const cmBox = $("confusion-matrix-box");
-    cmBox.replaceChildren();
-    [
-      ["True Negatives (Legit -> Legit)", cm.tn ?? "-"],
-      ["False Positives (Legit -> Phish)", cm.fp ?? "-"],
-      ["False Negatives (Phish -> Legit)", cm.fn ?? "-"],
-      ["True Positives (Phish -> Phish)", cm.tp ?? "-"],
-    ].forEach(([lbl, val]) => {
-      const cell = createEl("div", "cm-cell");
-      cell.appendChild(createEl("strong", "", val));
-      cell.appendChild(createEl("span", "", lbl));
-      cmBox.appendChild(cell);
-    });
+    if (cmBox) {
+      cmBox.replaceChildren();
+      [
+        ["True Negatives (Legit -> Legit)", cm.tn ?? "-"],
+        ["False Positives (Legit -> Phish)", cm.fp ?? "-"],
+        ["False Negatives (Phish -> Legit)", cm.fn ?? "-"],
+        ["True Positives (Phish -> Phish)", cm.tp ?? "-"],
+      ].forEach(([lbl, val]) => {
+        const cell = createEl("div", "cm-cell");
+        cell.appendChild(createEl("strong", "", val));
+        cell.appendChild(createEl("span", "", lbl));
+        cmBox.appendChild(cell);
+      });
+    }
 
     const tbody = $("channel-eval-tbody");
-    tbody.replaceChildren();
-    const perCh = report.per_channel_test_metrics || {};
-    Object.keys(perCh).forEach((ch) => {
-      const m = perCh[ch];
-      const tr = createEl("tr");
-      tr.appendChild(createEl("td", "", ch.toUpperCase()));
-      tr.appendChild(createEl("td", "", m.samples));
-      tr.appendChild(createEl("td", "", (m.accuracy * 100).toFixed(1) + "%"));
-      tr.appendChild(createEl("td", "", (m.precision * 100).toFixed(1) + "%"));
-      tr.appendChild(createEl("td", "", (m.recall * 100).toFixed(1) + "%"));
-      tr.appendChild(createEl("td", "", (m.f1_score * 100).toFixed(1) + "%"));
-      tbody.appendChild(tr);
-    });
-  }
-
-  // Reports, Privacy & Integrations
-  async function loadReports() {
-    try {
-      const report = await apiRequest("/api/reports/summary");
-      const tel = report.telemetry || {};
-      const box = $("report-summary-cards");
-      box.replaceChildren();
-      [
-        ["Total Telemetry Scans", tel.total_analyses ?? 0],
-        ["Phishing Detected", tel.phishing_detected ?? 0],
-        ["High-Risk URLs", tel.high_risk_urls ?? 0],
-        ["Average Risk Score", tel.average_risk_score ?? 0],
-        ["ML Test Accuracy", report.model_evaluation?.test_metrics ? (report.model_evaluation.test_metrics.accuracy * 100).toFixed(1) + "%" : "N/A"],
-        ["Active Microsoft Links", "0 (Blueprint Ready)"],
-      ].forEach(([lbl, val]) => {
-        const c = createEl("div", "metric-mini-card");
-        c.appendChild(createEl("span", "metric-mini-label", lbl));
-        c.appendChild(createEl("span", "metric-mini-val", val));
-        box.appendChild(c);
+    if (tbody) {
+      tbody.replaceChildren();
+      const perCh = report.per_channel_test_metrics || {};
+      Object.keys(perCh).forEach((ch) => {
+        const m = perCh[ch] || {};
+        const tr = createEl("tr");
+        tr.appendChild(createEl("td", "", ch.toUpperCase()));
+        tr.appendChild(createEl("td", "", m.samples ?? "-"));
+        tr.appendChild(createEl("td", "", m.accuracy != null ? (m.accuracy * 100).toFixed(1) + "%" : "-"));
+        tr.appendChild(createEl("td", "", m.precision != null ? (m.precision * 100).toFixed(1) + "%" : "-"));
+        tr.appendChild(createEl("td", "", m.recall != null ? (m.recall * 100).toFixed(1) + "%" : "-"));
+        tr.appendChild(createEl("td", "", m.f1_score != null ? (m.f1_score * 100).toFixed(1) + "%" : "-"));
+        tbody.appendChild(tr);
       });
-    } catch (err) {
-      showToast(err.message, "error");
     }
   }
 
+  function activeReportDaysQuery() {
+    if (currentView === "reports") {
+      const val = $("reports-days-filter")?.value || "";
+      return val ? "?days=" + encodeURIComponent(val) : "";
+    }
+    if (currentView === "analytics") {
+      const val = $("analytics-days-filter")?.value || "";
+      return val ? "?days=" + encodeURIComponent(val) : "";
+    }
+    return "";
+  }
+
   async function downloadJsonReport() {
+    const qs = activeReportDaysQuery();
     try {
-      const data = await apiRequest("/api/reports/summary");
+      const data = await apiRequest("/api/reports/summary" + qs);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "safelink-ai-security-report.json";
+      a.download = "safelink-security-report.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast("Security report downloaded.", "success");
+      showToast("Security JSON report downloaded.", "success");
     } catch (err) {
       showToast(err.message, "error");
     }
   }
 
+  async function downloadPdfReport() {
+    const qs = activeReportDaysQuery();
+    try {
+      const resp = await fetch("/api/reports/pdf" + qs, {
+        headers: { "Accept-Language": currentLang },
+      });
+      if (!resp.ok) throw new Error("Failed to export PDF (" + resp.status + ")");
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "safelink-security-report.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(t("toast_pdf_downloaded"), "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  // Privacy & Integrations
   async function loadPrivacySettings() {
     try {
       const data = await apiRequest("/api/privacy/settings");
-      $("privacy-store-toggle").checked = Boolean(data.store_history);
+      const toggle = $("privacy-store-toggle");
+      if (toggle) toggle.checked = Boolean(data.store_history);
+      setText("profile-auth-state", "API Auth: " + (data.api_auth_enabled ? "Token Required" : "Open Local Demo"));
+      setText(
+        "sys-privacy-text",
+        data.store_history ? "Zero Raw Text • SQLite Summaries" : "In-Memory Only (Zero Storage)"
+      );
+
       const list = $("privacy-posture-list");
+      if (!list) return;
       list.replaceChildren();
       [
         ["Raw Message Storage", "Disabled — raw emails, SMS texts, and QR images are never saved in SQLite."],
         ["Rate Limiting", (data.rate_limit_enabled ? "Active" : "Disabled") + " (" + data.rate_limit_per_minute + " scan requests / minute / IP)"],
         ["Payload Size Limits", "JSON max " + Math.round(data.max_json_body_bytes / 1024) + " KB • QR image max " + Math.round(data.max_qr_image_bytes / (1024 * 1024)) + " MB"],
+        ["API Key Authentication", data.api_auth_enabled ? "Protected via SAFELINK_API_TOKEN (X-API-Key / Bearer)" : "Local Zero-Friction Mode (Configure SAFELINK_API_TOKEN in .env for token auth)"],
         ["Security Headers", "CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy: no-referrer"],
       ].forEach(([title, desc]) => {
         const item = createEl("div", "spec-item");
         item.appendChild(createEl("strong", "", title));
         item.appendChild(createEl("span", "", desc));
         list.appendChild(item);
-      });
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  }
-
-  async function loadIntegrationsStatus() {
-    try {
-      const data = await apiRequest("/api/integrations/status");
-      const list = $("ms-integrations-list");
-      list.replaceChildren();
-      (data.microsoft?.services || []).forEach((svc) => {
-        const row = createEl("div", "roadmap-item");
-        row.appendChild(createEl("span", "roadmap-badge", svc.configured ? "Configured" : "Not Configured"));
-        const info = createEl("div");
-        info.appendChild(createEl("strong", "", svc.name + " (" + (svc.active ? "Active" : "Inactive") + ")"));
-        info.appendChild(createEl("p", "", svc.purpose + " Auth: " + svc.auth_method));
-        row.appendChild(info);
-        list.appendChild(row);
       });
     } catch (err) {
       showToast(err.message, "error");
@@ -686,7 +1378,7 @@
       });
     });
 
-    spans.sort((a, b) => a.start - b.start);
+    spans.sort((a, b) => a.start - b.start || (a.kind === "url" ? -1 : 1));
     let cursor = 0;
 
     spans.forEach((sp) => {
@@ -708,12 +1400,21 @@
     return container;
   }
 
-  // Result Builder
+  // Threat Analysis Result Builder
   function buildResultNode(result, originalText) {
+    if (activeScanStageTimer) {
+      window.clearInterval(activeScanStageTimer);
+      activeScanStageTimer = null;
+    }
+    if (window.SafeLinkNext && window.SafeLinkNext.recordResult) {
+      window.SafeLinkNext.recordResult(result, originalText);
+    }
     const wrapper = createEl("div");
     const hero = createEl("div", "result-hero-grid");
+    const sevCls = severityClass(result.severity_tier || result.risk_level, result.risk_score);
+    const sevLabel = localizedSeverityLabel(result);
 
-    // Gauge Card
+    // Circular Gauge Card
     const gaugeCard = createEl("article", "card gauge-card");
     const svgNS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(svgNS, "svg");
@@ -735,7 +1436,7 @@
     prog.setAttribute("cy", "90");
     prog.setAttribute("r", String(r));
     prog.setAttribute("class", "gauge-progress");
-    prog.setAttribute("stroke", riskColor(result.risk_score));
+    prog.setAttribute("stroke", riskColor(result.risk_score, result.severity_tier));
     prog.setAttribute("stroke-dasharray", String(circ));
     prog.setAttribute("stroke-dashoffset", String(circ));
 
@@ -757,22 +1458,48 @@
     svg.appendChild(prog);
     svg.appendChild(scoreTxt);
     svg.appendChild(subTxt);
-    requestAnimationFrame(() => prog.setAttribute("stroke-dashoffset", String(offset)));
+
+    const targetScore = Math.max(0, Math.min(100, Number(result.risk_score) || 0));
+    const reducedMotion =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion || targetScore === 0) {
+      prog.setAttribute("stroke-dashoffset", String(offset));
+      scoreTxt.textContent = String(targetScore);
+    } else {
+      scoreTxt.textContent = "0";
+      const startTs = performance.now();
+      const durationMs = 680;
+      const animateGauge = (now) => {
+        const progress = Math.min(1, (now - startTs) / durationMs);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        scoreTxt.textContent = String(Math.round(targetScore * eased));
+        if (progress < 1) requestAnimationFrame(animateGauge);
+      };
+      requestAnimationFrame(() => {
+        prog.setAttribute("stroke-dashoffset", String(offset));
+        requestAnimationFrame(animateGauge);
+      });
+    }
 
     gaugeCard.appendChild(svg);
-    gaugeCard.appendChild(
-      createEl("span", "risk-pill " + riskClass(result.risk_level), result.risk_level_label || localizedRiskLabel(result.risk_level))
-    );
+    gaugeCard.appendChild(createEl("span", "risk-pill " + sevCls, sevLabel));
+    if (result.analyzed_at) {
+      gaugeCard.appendChild(createEl("div", "optional", t("res_timestamp") + ": " + formatTimestamp(result.analyzed_at)));
+    }
+    const exportBtn = createEl("button", "btn btn-ghost btn-sm", t("btn_export_pdf"));
+    exportBtn.type = "button";
+    exportBtn.addEventListener("click", downloadPdfReport);
+    gaugeCard.appendChild(exportBtn);
     hero.appendChild(gaugeCard);
 
-    // Summary Card (Explicitly separating Risk Score vs Model Confidence)
+    // Summary Card + 3-Column Evidence Source Separation
     const summaryCard = createEl("article", "card result-summary-card");
     summaryCard.appendChild(createEl("h2", "", (result.analysis_type || "").toUpperCase() + " — " + (result.prediction_label || result.prediction)));
 
     const pills = createEl("div", "result-metric-pills");
     const p1 = createEl("div", "metric-mini-card");
     p1.appendChild(createEl("span", "metric-mini-label", t("res_risk_score")));
-    p1.appendChild(createEl("span", "metric-mini-val", result.risk_score + " / 100 (" + (result.risk_level_label || result.risk_level) + ")"));
+    p1.appendChild(createEl("span", "metric-mini-val", result.risk_score + " / 100 (" + sevLabel + ")"));
     pills.appendChild(p1);
 
     const p2 = createEl("div", "metric-mini-card");
@@ -782,19 +1509,105 @@
 
     const p3 = createEl("div", "metric-mini-card");
     p3.appendChild(createEl("span", "metric-mini-label", t("res_model_conf")));
-    p3.appendChild(createEl("span", "metric-mini-val", result.model_confidence != null ? result.model_confidence + "% (calibrated prob.)" : "Fallback Mode"));
+    p3.appendChild(createEl("span", "metric-mini-val", result.model_confidence != null ? result.model_confidence + "% (calibrated)" : "Heuristic Fallback"));
     pills.appendChild(p3);
     summaryCard.appendChild(pills);
 
+    // Explicitly separate ML model prediction, Lexical rules, and External Threat Intel
+    const ruleSignalsCount = (result.reasons || []).filter((r) => (r.category || "").indexOf("ML") === -1).length;
+    const ti = result.threat_intel || {};
+    const sourceGrid = createEl("div", "source-grid-3");
+
+    const sMl = createEl("div", "metric-mini-card");
+    sMl.appendChild(createEl("span", "metric-mini-label", t("res_source_ml")));
+    sMl.appendChild(createEl("span", "metric-mini-val", result.ml_available && result.model_confidence != null ? result.model_confidence + "% (" + (result.prediction_label || result.prediction) + ")" : "Unavailable / Fallback"));
+    sourceGrid.appendChild(sMl);
+
+    const sRules = createEl("div", "metric-mini-card");
+    sRules.appendChild(createEl("span", "metric-mini-label", t("res_source_rules")));
+    sRules.appendChild(createEl("span", "metric-mini-val", ruleSignalsCount + " indicator(s) triggered"));
+    sourceGrid.appendChild(sRules);
+
+    const sIntel = createEl("div", "metric-mini-card");
+    sIntel.appendChild(createEl("span", "metric-mini-label", t("res_source_intel")));
+    sIntel.appendChild(createEl("span", "metric-mini-val", ti.enabled ? (ti.status || "Checked") + (ti.malicious_hits ? " (" + ti.malicious_hits + " hits)" : "") : "Offline (Not Configured)"));
+    sourceGrid.appendChild(sIntel);
+    summaryCard.appendChild(sourceGrid);
+
+    if (result.detection_method) {
+      const mRow = createEl("div", "evidence-badges-row");
+      mRow.appendChild(createEl("span", "badge badge-info", "Method: " + result.detection_method));
+      mRow.appendChild(createEl("span", "badge badge-neutral", result.analysis_source === "live_api" ? "Source: Live API" : "Source: Local / Offline"));
+      summaryCard.appendChild(mRow);
+    }
+
     summaryCard.appendChild(createEl("p", "", result.summary));
+
+    // Attachment indicators, sender mismatch & SMS detected language badges
+    const hasBadges =
+      (result.attachment_indicators && result.attachment_indicators.length > 0) ||
+      result.sender_mismatch ||
+      result.detected_input_language;
+    if (hasBadges) {
+      const bRow = createEl("div", "evidence-badges-row");
+      if (result.sender_mismatch) {
+        bRow.appendChild(createEl("span", "badge risk-high", "Sender / Brand Domain Mismatch"));
+      }
+      if (result.attachment_indicators && result.attachment_indicators.length > 0) {
+        result.attachment_indicators.forEach((att) => {
+          bRow.appendChild(createEl("span", "badge risk-high", t("res_attachments") + ": " + att));
+        });
+      }
+      if (result.detected_input_language) {
+        bRow.appendChild(createEl("span", "badge badge-info", t("res_detected_lang") + ": " + result.detected_input_language));
+      }
+      summaryCard.appendChild(bRow);
+    }
+
+    if (result.url_unverified) {
+      summaryCard.appendChild(createEl("div", "safety-callout", t("res_unverified_notice")));
+    }
     summaryCard.appendChild(createEl("div", "disclaimer-box", result.disclaimer));
+    if (window.SafeLinkV2 && window.SafeLinkV2.buildResultActionsBar) {
+      summaryCard.appendChild(window.SafeLinkV2.buildResultActionsBar(result, originalText));
+    }
     hero.appendChild(summaryCard);
     wrapper.appendChild(hero);
 
+    if (window.SafeLinkV2 && window.SafeLinkV2.buildExtraDetailCards) {
+      window.SafeLinkV2.buildExtraDetailCards(result).forEach((n) => wrapper.appendChild(n));
+    }
+
+    // URL Domain & Security Anatomy Card (when analyzing a direct URL or single URL QR)
+    if ((result.analysis_type === "url" || result.analysis_type === "qr") && result.urls_analyzed && result.urls_analyzed.length > 0) {
+      const primaryUrl = result.urls_analyzed[0];
+      const anatCard = createEl("article", "card mb-18");
+      anatCard.appendChild(createEl("h2", "", t("res_url_anatomy")));
+      const grid = createEl("div", "url-anatomy-grid");
+      [
+        ["Defanged URL", primaryUrl.defanged_url || "-"],
+        ["Domain Reputation", primaryUrl.reputation_status || (primaryUrl.is_trusted_domain ? "Trusted Allowlist (" + (primaryUrl.registered_domain || "-") + ")" : "Unverified Domain (" + (primaryUrl.registered_domain || "-") + ")")],
+        ["HTTPS & SSL Status", (primaryUrl.https_note || (primaryUrl.uses_https ? "HTTPS Scheme" : "HTTP / Unencrypted")) + (primaryUrl.ssl_status ? " (" + primaryUrl.ssl_status + ")" : "")],
+        ["Domain Age & Redirect Check", (primaryUrl.domain_age_note || "Unverified offline") + " | " + (primaryUrl.redirect_analysis || "-")],
+      ].forEach(([lbl, val]) => {
+        const box = createEl("div", "metric-mini-card");
+        box.appendChild(createEl("span", "metric-mini-label", lbl));
+        box.appendChild(createEl("span", "metric-mini-val mono-code", val));
+        grid.appendChild(box);
+      });
+      anatCard.appendChild(grid);
+      if (window.SafeLinkNext && window.SafeLinkNext.buildUrlAnatomyNode) {
+        const anatSrc = primaryUrl.url || (primaryUrl.defanged_url || "").replace(/^hxxp/i, "http").replace(/\[\.\]/g, ".");
+        const anatWrap = createEl("div", "mt-10");
+        anatWrap.appendChild(window.SafeLinkNext.buildUrlAnatomyNode(anatSrc));
+        anatCard.appendChild(anatWrap);
+      }
+      wrapper.appendChild(anatCard);
+    }
+
     // QR Decoded Destination Banner
     if (result.qr_details) {
-      const qrCard = createEl("article", "card", null);
-      qrCard.style.marginBottom = "18px";
+      const qrCard = createEl("article", "card mb-18");
       qrCard.appendChild(createEl("h2", "", t("res_qr_dest")));
       qrCard.appendChild(createEl("p", "mono-code", result.qr_details.defanged_destination));
       qrCard.appendChild(createEl("div", "safety-callout", result.qr_details.safety_warning));
@@ -803,8 +1616,7 @@
 
     // Keyword Highlighting Preview
     if (originalText && result.highlights) {
-      const hlCard = createEl("article", "card");
-      hlCard.style.marginBottom = "18px";
+      const hlCard = createEl("article", "card mb-18");
       hlCard.appendChild(createEl("h2", "", t("res_highlights")));
 
       const chips = createEl("div", "kw-chip-list");
@@ -824,7 +1636,6 @@
     const reasonsCard = createEl("article", "card");
     reasonsCard.appendChild(createEl("h2", "", t("res_reasons")));
     const rList = createEl("div", "reason-list");
-    rList.style.marginTop = "12px";
 
     (result.reasons || []).forEach((reason) => {
       const sev = (reason.severity || "low").toLowerCase();
@@ -834,6 +1645,13 @@
       head.appendChild(createEl("span", "reason-weight", (reason.score_impact > 0 ? "+" + reason.score_impact + " • " : "") + sev.toUpperCase()));
       item.appendChild(head);
       item.appendChild(createEl("p", "reason-desc", reason.description || ""));
+      if (reason.score_impact > 0) {
+        const meter = createEl("div", "impact-meter");
+        const fill = createEl("div", "impact-meter-fill sev-" + sev);
+        fill.style.width = Math.min(100, Math.max(6, Math.round((reason.score_impact / 45) * 100))) + "%";
+        meter.appendChild(fill);
+        item.appendChild(meter);
+      }
       rList.appendChild(item);
     });
     reasonsCard.appendChild(rList);
@@ -842,7 +1660,6 @@
     const recCard = createEl("article", "card");
     recCard.appendChild(createEl("h2", "", t("res_recommendations")));
     const aList = createEl("ul", "action-list");
-    aList.style.marginTop = "12px";
     (result.recommendations || []).forEach((rec) => {
       const li = createEl("li");
       li.appendChild(createEl("span", "action-bullet", "✓"));
@@ -873,7 +1690,7 @@
         tr.appendChild(createEl("td", "", u.https_note || (u.uses_https ? "HTTPS" : "HTTP")));
         tr.appendChild(createEl("td", "", u.is_shortened ? "Yes" : "No"));
         const sTd = createEl("td");
-        sTd.appendChild(createEl("span", "risk-pill " + riskClass(u.risk_level), u.risk_score + "/100"));
+        sTd.appendChild(createEl("span", "risk-pill " + severityClass(u.risk_level, u.risk_score), u.risk_score + "/100"));
         tr.appendChild(sTd);
         tr.appendChild(createEl("td", "", u.flags && u.flags.length ? u.flags.join("; ") : "No anomalies"));
         tbody.appendChild(tr);
@@ -888,21 +1705,97 @@
   }
 
   function setButtonLoading(btn, loading) {
+    if (!btn) return;
     const spinner = btn.querySelector(".btn-spinner");
     btn.disabled = loading;
     if (spinner) spinner.hidden = !loading;
   }
 
+  function setScanStatus(elId, message, scanning) {
+    const el = $(elId);
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle("scanning", Boolean(scanning));
+  }
+
   // Form Handlers
+  async function handleUrlSubmit(e) {
+    e.preventDefault();
+    const url = ($("url-input")?.value || "").trim();
+    if (!url) return showToast(t("err_empty_url"), "error");
+    if (/\s/.test(url)) {
+      setScanStatus("url-scan-status", "Validation warning", false);
+      return showToast("URL must not contain spaces or line breaks.", "error");
+    }
+    const schemeMatch = url.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+    if (schemeMatch) {
+      const sch = schemeMatch[1].toLowerCase();
+      if (sch !== "http" && sch !== "https") {
+        setScanStatus("url-scan-status", "Disallowed URL scheme", false);
+        return showToast("Disallowed or unsupported URL scheme '" + sch + ":'. Use http:// or https://.", "error");
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        setScanStatus("url-scan-status", "Invalid URL syntax", false);
+        return showToast("Invalid URL syntax after scheme.", "error");
+      }
+    }
+    try {
+      const parsed = new URL(/^https?:\/\//i.test(url) ? url : "http://" + url);
+      const host = parsed.hostname || "";
+      if (!host || (host !== "localhost" && !host.startsWith("[") && host.indexOf(".") === -1)) {
+        setScanStatus("url-scan-status", "Invalid domain name", false);
+        return showToast("Invalid URL: host must be a valid domain name or IP address.", "error");
+      }
+    } catch (_) {
+      setScanStatus("url-scan-status", "Invalid URL syntax", false);
+      return showToast("Invalid URL structure. Check host and port syntax.", "error");
+    }
+
+    const btn = $("url-submit-btn");
+    const slot = $("url-inline-result");
+    setButtonLoading(btn, true);
+    setScanStatus("url-scan-status", "Analyzing lexical structure & threat intel...", true);
+    renderLoadingSkeleton(slot);
+
+    try {
+      const result = await apiRequest("/api/analyze/url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, language: currentLang }),
+      });
+      if (slot) {
+        slot.replaceChildren(buildResultNode(result, null));
+        slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      const lbl = localizedSeverityLabel(result);
+      setScanStatus("url-scan-status", "Completed — " + lbl + " (" + result.risk_score + "/100)", false);
+      showToast(lbl + " (" + result.risk_score + "/100)", result.risk_score >= 61 ? "error" : "success");
+      if (result.risk_score >= 31) {
+        pushNotification("URL Alert (" + lbl + ")", result.summary, "high");
+      }
+      loadDashboard();
+    } catch (err) {
+      if (slot) slot.replaceChildren();
+      setScanStatus("url-scan-status", "Validation or request error", false);
+      showToast(err.message, "error");
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  }
+
   async function handleEmailSubmit(e) {
     e.preventDefault();
-    const content = $("email-content").value.trim();
-    const subject = $("email-subject").value.trim();
-    const sender = $("email-sender").value.trim();
+    const content = ($("email-content")?.value || "").trim();
+    const subject = ($("email-subject")?.value || "").trim();
+    const sender = ($("email-sender")?.value || "").trim();
     if (!content) return showToast(t("err_empty_email"), "error");
 
     const btn = $("email-submit-btn");
+    const slot = $("email-inline-result");
     setButtonLoading(btn, true);
+    setScanStatus("email-scan-status", "Running ML classifier & sender heuristics...", true);
+    renderLoadingSkeleton(slot);
+
     try {
       const result = await apiRequest("/api/analyze/email", {
         method: "POST",
@@ -910,12 +1803,20 @@
         body: JSON.stringify({ content, subject, sender, language: currentLang }),
       });
       const combinedHighlightText = (subject ? subject + "\n" : "") + content;
-      const slot = $("email-inline-result");
-      slot.replaceChildren(buildResultNode(result, combinedHighlightText));
-      slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      showToast(result.risk_level_label + " (" + result.risk_score + "/100)", "success");
+      if (slot) {
+        slot.replaceChildren(buildResultNode(result, combinedHighlightText));
+        slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      const lbl = localizedSeverityLabel(result);
+      setScanStatus("email-scan-status", "Completed — " + lbl + " (" + result.risk_score + "/100)", false);
+      showToast(lbl + " (" + result.risk_score + "/100)", result.risk_score >= 61 ? "error" : "success");
+      if (result.risk_score >= 31) {
+        pushNotification("Email Alert (" + lbl + ")", result.summary, "high");
+      }
       loadDashboard();
     } catch (err) {
+      if (slot) slot.replaceChildren();
+      setScanStatus("email-scan-status", "Error analyzing email", false);
       showToast(err.message, "error");
     } finally {
       setButtonLoading(btn, false);
@@ -924,48 +1825,35 @@
 
   async function handleSmsSubmit(e) {
     e.preventDefault();
-    const content = $("sms-content").value.trim();
+    const content = ($("sms-content")?.value || "").trim();
     if (!content) return showToast(t("err_empty_sms"), "error");
 
     const btn = $("sms-submit-btn");
+    const slot = $("sms-inline-result");
     setButtonLoading(btn, true);
+    setScanStatus("sms-scan-status", "Checking smishing, KYC & OTP patterns...", true);
+    renderLoadingSkeleton(slot);
+
     try {
       const result = await apiRequest("/api/analyze/sms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, language: currentLang }),
       });
-      const slot = $("sms-inline-result");
-      slot.replaceChildren(buildResultNode(result, content));
-      slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      showToast(result.risk_level_label + " (" + result.risk_score + "/100)", "success");
+      if (slot) {
+        slot.replaceChildren(buildResultNode(result, content));
+        slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      const lbl = localizedSeverityLabel(result);
+      setScanStatus("sms-scan-status", "Completed — " + lbl + " (" + result.risk_score + "/100)", false);
+      showToast(lbl + " (" + result.risk_score + "/100)", result.risk_score >= 61 ? "error" : "success");
+      if (result.risk_score >= 31) {
+        pushNotification("SMS Alert (" + lbl + ")", result.summary, "high");
+      }
       loadDashboard();
     } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setButtonLoading(btn, false);
-    }
-  }
-
-  async function handleUrlSubmit(e) {
-    e.preventDefault();
-    const url = $("url-input").value.trim();
-    if (!url) return showToast(t("err_empty_url"), "error");
-
-    const btn = $("url-submit-btn");
-    setButtonLoading(btn, true);
-    try {
-      const result = await apiRequest("/api/analyze/url", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, language: currentLang }),
-      });
-      const slot = $("url-inline-result");
-      slot.replaceChildren(buildResultNode(result, null));
-      slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      showToast(result.risk_level_label + " (" + result.risk_score + "/100)", "success");
-      loadDashboard();
-    } catch (err) {
+      if (slot) slot.replaceChildren();
+      setScanStatus("sms-scan-status", "Error analyzing SMS", false);
       showToast(err.message, "error");
     } finally {
       setButtonLoading(btn, false);
@@ -974,41 +1862,142 @@
 
   function selectQrFile(file) {
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      showToast("QR image exceeds 2 MB size limit.", "error");
+    if (file.size === 0) {
+      showToast("Selected QR file is empty (0 bytes).", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("QR image exceeds 5 MB size limit.", "error");
+      return;
+    }
+    const allowedExt = /\.(png|jpe?g|webp|bmp|gif)$/i;
+    const isAllowedMime = !file.type || /^image\/(png|jpeg|webp|bmp|gif)$/i.test(file.type);
+    if (!isAllowedMime || (file.name && !allowedExt.test(file.name))) {
+      showToast("Unsupported file format. Please select PNG, JPEG, WEBP, BMP, or GIF.", "error");
       return;
     }
     selectedQrFile = file;
-    $("qr-file-meta").textContent = file.name + " (" + Math.round(file.size / 1024) + " KB)";
+    setText("qr-file-meta", file.name + " (" + Math.max(1, Math.round(file.size / 1024)) + " KB)");
     const reader = new FileReader();
     reader.onload = (ev) => {
-      $("qr-preview-img").src = ev.target.result;
-      $("qr-preview-box").hidden = false;
+      const img = $("qr-preview-img");
+      const box = $("qr-preview-box");
+      if (img) {
+        img.onerror = () => {
+          selectedQrFile = null;
+          if (box) box.hidden = true;
+          showToast("Selected image could not be previewed cleanly.", "error");
+        };
+        img.src = ev.target.result;
+      }
+      if (box) box.hidden = false;
     };
     reader.readAsDataURL(file);
   }
 
-  async function handleQrSubmit(e) {
-    e.preventDefault();
-    if (!selectedQrFile) return showToast(t("err_no_qr_file"), "error");
-
+  async function submitQrFileForAnalysis(file) {
+    if (!file) return showToast(t("err_no_qr_file"), "error");
     const btn = $("qr-submit-btn");
+    const slot = $("qr-inline-result");
     setButtonLoading(btn, true);
+    setScanStatus("qr-scan-status", "Decoding QR in memory & auditing target...", true);
+    renderLoadingSkeleton(slot);
+
     try {
       const fd = new FormData();
-      fd.append("file", selectedQrFile);
+      fd.append("file", file);
       fd.append("language", currentLang);
       const result = await apiRequest("/api/analyze/qr", { method: "POST", body: fd });
-      const slot = $("qr-inline-result");
-      slot.replaceChildren(buildResultNode(result, null));
-      slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      showToast(result.risk_level_label + " (" + result.risk_score + "/100)", "success");
+      if (slot) {
+        slot.replaceChildren(buildResultNode(result, null));
+        slot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      const lbl = localizedSeverityLabel(result);
+      setScanStatus("qr-scan-status", "Completed — " + lbl + " (" + result.risk_score + "/100)", false);
+      showToast(lbl + " (" + result.risk_score + "/100)", result.risk_score >= 61 ? "error" : "success");
+      if (result.risk_score >= 31) {
+        pushNotification("QR Alert (" + lbl + ")", result.summary, "high");
+      }
       loadDashboard();
     } catch (err) {
+      if (slot) slot.replaceChildren();
+      setScanStatus("qr-scan-status", "QR decode or validation error", false);
       showToast(err.message, "error");
     } finally {
       setButtonLoading(btn, false);
     }
+  }
+
+  async function handleQrSubmit(e) {
+    e.preventDefault();
+    await submitQrFileForAnalysis(selectedQrFile);
+  }
+
+  // Camera QR Scanner (getUserMedia + BarcodeDetector / Canvas OpenCV Capture)
+  async function startCameraScanner() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast("Camera access requires a supported browser on HTTPS or localhost.", "error");
+      return;
+    }
+    const panel = $("qr-camera-panel");
+    const video = $("qr-camera-video");
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (video) video.srcObject = cameraStream;
+      if (panel) panel.hidden = false;
+      setText("qr-cam-status-note", "Camera active — click 'Capture & Decode Frame' or hold QR steady");
+
+      if ("BarcodeDetector" in window) {
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        cameraScanTimer = setInterval(async () => {
+          if (!video || video.readyState < 2) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0) {
+              setText("qr-cam-status-note", "QR detected in live feed — analyzing...");
+              await captureCameraFrameAndScan();
+            }
+          } catch (_) {
+            // Ignore transient frame detection errors
+          }
+        }, 900);
+      }
+    } catch (err) {
+      showToast("Unable to start camera: " + (err.message || "Permission denied"), "error");
+    }
+  }
+
+  function stopCameraScanner() {
+    if (cameraScanTimer) {
+      clearInterval(cameraScanTimer);
+      cameraScanTimer = null;
+    }
+    if (cameraStream) {
+      cameraStream.getTracks().forEach((tr) => tr.stop());
+      cameraStream = null;
+    }
+    const video = $("qr-camera-video");
+    if (video) video.srcObject = null;
+    const panel = $("qr-camera-panel");
+    if (panel) panel.hidden = true;
+  }
+
+  async function captureCameraFrameAndScan() {
+    const video = $("qr-camera-video");
+    const canvas = $("qr-camera-canvas");
+    if (!video || !canvas || !video.videoWidth) {
+      return showToast("Camera feed is not ready yet.", "error");
+    }
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], "camera_qr_capture.png", { type: "image/png" });
+      selectQrFile(file);
+      stopCameraScanner();
+      await submitQrFileForAnalysis(file);
+    }, "image/png");
   }
 
   async function loadSampleQr(assetPath, fileName) {
@@ -1027,37 +2016,152 @@
     const preset = SAMPLE_PRESETS[key];
     if (!preset) return;
     if (key.startsWith("email-")) {
-      $("email-sender").value = preset.sender || "";
-      $("email-subject").value = preset.subject || "";
-      $("email-content").value = preset.content || "";
-      $("email-content").dispatchEvent(new Event("input"));
+      if ($("email-sender")) $("email-sender").value = preset.sender || "";
+      if ($("email-subject")) $("email-subject").value = preset.subject || "";
+      if ($("email-content")) {
+        $("email-content").value = preset.content || "";
+        $("email-content").dispatchEvent(new Event("input"));
+      }
     } else if (key.startsWith("sms-")) {
-      $("sms-content").value = preset.content || "";
-      $("sms-content").dispatchEvent(new Event("input"));
+      if ($("sms-content")) {
+        $("sms-content").value = preset.content || "";
+        $("sms-content").dispatchEvent(new Event("input"));
+      }
     } else if (key.startsWith("url-")) {
-      $("url-input").value = preset.url || "";
-      $("url-input").dispatchEvent(new Event("input"));
+      if ($("url-input")) {
+        $("url-input").value = preset.url || "";
+        $("url-input").dispatchEvent(new Event("input"));
+      }
     }
     showToast(t("toast_sample_loaded"), "info");
   }
 
+  // Interactive Chart Tooltips
+  function bindCanvasTooltip(canvasId, tooltipId, resolver) {
+    const canvas = $(canvasId);
+    const tip = $(tooltipId);
+    if (!canvas || !tip) return;
+    canvas.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      const msg = resolver(x, y, canvas);
+      if (msg) {
+        tip.textContent = msg;
+        tip.hidden = false;
+        const maxTipW = Math.min(220, Math.max(110, rect.width - 16));
+        tip.style.left = Math.max(8, Math.min(rect.width - maxTipW - 8, e.clientX - rect.left + 12)) + "px";
+        tip.style.top = Math.max(6, e.clientY - rect.top - 28) + "px";
+      } else {
+        tip.hidden = true;
+      }
+    });
+    canvas.addEventListener("mouseleave", () => {
+      tip.hidden = true;
+    });
+  }
+
   function init() {
+    // Sidebar nav & collapse state
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
     document.querySelectorAll("[data-jump]").forEach((el) => {
       el.addEventListener("click", () => switchView(el.dataset.jump));
     });
-    $("quick-scan-btn").addEventListener("click", () => switchView("email"));
-    $("open-sidebar-btn").addEventListener("click", openSidebar);
-    $("close-sidebar-btn").addEventListener("click", closeSidebar);
-    $("sidebar-backdrop").addEventListener("click", closeSidebar);
 
-    // Language controls
-    $("topbar-lang-select").addEventListener("change", (e) => applyLanguage(e.target.value, true));
+    if (readStorage("safelink_sidebar_collapsed", "0") === "1" && $("sidebar")) {
+      $("sidebar").classList.add("collapsed");
+    }
+    if ($("collapse-sidebar-btn")) $("collapse-sidebar-btn").addEventListener("click", toggleSidebarCollapse);
+    if ($("open-sidebar-btn")) $("open-sidebar-btn").addEventListener("click", openSidebar);
+    if ($("close-sidebar-btn")) $("close-sidebar-btn").addEventListener("click", closeSidebar);
+    if ($("sidebar-backdrop")) $("sidebar-backdrop").addEventListener("click", closeSidebar);
+    if ($("quick-scan-btn")) $("quick-scan-btn").addEventListener("click", () => switchView("url"));
+
+    // Global Search -> History
+    const searchForm = $("global-search-form");
+    if (searchForm) {
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = ($("global-search-input")?.value || "").trim();
+        if ($("history-search-input")) $("history-search-input").value = q;
+        switchView("history");
+      });
+    }
+
+    // Theme & Language Controls
+    if ($("theme-toggle-btn")) {
+      $("theme-toggle-btn").addEventListener("click", () =>
+        applyTheme(currentTheme === "dark" ? "light" : "dark", true)
+      );
+    }
+    document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.themeChoice, true));
+    });
+    if ($("topbar-lang-select")) {
+      $("topbar-lang-select").addEventListener("change", (e) => applyLanguage(e.target.value, true));
+    }
     document.querySelectorAll("[data-lang-choice]").forEach((btn) => {
       btn.addEventListener("click", () => applyLanguage(btn.dataset.langChoice, true));
     });
+
+    // Popovers (Notification Center & Analyst Profile)
+    const notifPop = $("notif-popover");
+    const profPop = $("profile-popover");
+    if ($("notif-bell-btn") && notifPop) {
+      $("notif-bell-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = notifPop.hidden;
+        if (profPop) profPop.hidden = true;
+        notifPop.hidden = !willOpen;
+        if (willOpen) {
+          unreadNotifs = 0;
+          renderNotifications();
+        }
+      });
+    }
+    if ($("notif-clear-btn")) {
+      $("notif-clear-btn").addEventListener("click", () => {
+        notifications = [];
+        unreadNotifs = 0;
+        renderNotifications();
+      });
+    }
+    if ($("profile-btn") && profPop) {
+      $("profile-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (notifPop) notifPop.hidden = true;
+        profPop.hidden = !profPop.hidden;
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (notifPop && !notifPop.hidden && !notifPop.contains(e.target)) notifPop.hidden = true;
+      if (profPop && !profPop.hidden && !profPop.contains(e.target)) profPop.hidden = true;
+    });
+
+    // Paste URL Button
+    if ($("url-paste-btn")) {
+      $("url-paste-btn").addEventListener("click", async () => {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          return showToast("Clipboard API unavailable; please paste with Ctrl+V.", "info");
+        }
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text && $("url-input")) {
+            $("url-input").value = text.trim();
+            $("url-input").dispatchEvent(new Event("input"));
+            showToast(t("toast_pasted_url"), "info");
+          } else {
+            showToast("Clipboard is empty.", "info");
+          }
+        } catch (_) {
+          showToast("Clipboard permission blocked; use Ctrl+V in URL box.", "info");
+        }
+      });
+    }
 
     // Counters
     bindCounter($("email-content"), $("email-counter"), 20000);
@@ -1065,49 +2169,82 @@
     bindCounter($("url-input"), $("url-counter"), 2048);
 
     // Forms
-    $("email-form").addEventListener("submit", handleEmailSubmit);
-    $("sms-form").addEventListener("submit", handleSmsSubmit);
-    $("url-form").addEventListener("submit", handleUrlSubmit);
-    $("qr-form").addEventListener("submit", handleQrSubmit);
+    if ($("url-form")) $("url-form").addEventListener("submit", handleUrlSubmit);
+    if ($("email-form")) $("email-form").addEventListener("submit", handleEmailSubmit);
+    if ($("sms-form")) $("sms-form").addEventListener("submit", handleSmsSubmit);
+    if ($("qr-form")) $("qr-form").addEventListener("submit", handleQrSubmit);
 
     // Clear buttons
-    $("email-clear-btn").addEventListener("click", () => {
-      $("email-sender").value = "";
-      $("email-subject").value = "";
-      $("email-content").value = "";
-      $("email-content").dispatchEvent(new Event("input"));
-      $("email-inline-result").replaceChildren();
-    });
-    $("sms-clear-btn").addEventListener("click", () => {
-      $("sms-content").value = "";
-      $("sms-content").dispatchEvent(new Event("input"));
-      $("sms-inline-result").replaceChildren();
-    });
-    $("url-clear-btn").addEventListener("click", () => {
-      $("url-input").value = "";
-      $("url-input").dispatchEvent(new Event("input"));
-      $("url-inline-result").replaceChildren();
-    });
-    $("qr-clear-btn").addEventListener("click", () => {
-      selectedQrFile = null;
-      $("qr-file-input").value = "";
-      $("qr-preview-box").hidden = true;
-      $("qr-file-meta").textContent = "PNG, JPEG, WEBP, BMP, GIF • Max 2 MB";
-      $("qr-inline-result").replaceChildren();
-    });
+    if ($("url-clear-btn")) {
+      $("url-clear-btn").addEventListener("click", () => {
+        if ($("url-input")) {
+          $("url-input").value = "";
+          $("url-input").dispatchEvent(new Event("input"));
+        }
+        if ($("url-inline-result")) $("url-inline-result").replaceChildren();
+        setScanStatus("url-scan-status", "Ready for zero-execution inspection", false);
+      });
+    }
+    if ($("email-clear-btn")) {
+      $("email-clear-btn").addEventListener("click", () => {
+        if ($("email-sender")) $("email-sender").value = "";
+        if ($("email-subject")) $("email-subject").value = "";
+        if ($("email-content")) {
+          $("email-content").value = "";
+          $("email-content").dispatchEvent(new Event("input"));
+        }
+        if ($("email-inline-result")) $("email-inline-result").replaceChildren();
+        setScanStatus("email-scan-status", "ML + Heuristic Engine Ready", false);
+      });
+    }
+    if ($("sms-clear-btn")) {
+      $("sms-clear-btn").addEventListener("click", () => {
+        if ($("sms-content")) {
+          $("sms-content").value = "";
+          $("sms-content").dispatchEvent(new Event("input"));
+        }
+        if ($("sms-inline-result")) $("sms-inline-result").replaceChildren();
+        setScanStatus("sms-scan-status", "Smishing Detector Ready", false);
+      });
+    }
+    if ($("qr-clear-btn")) {
+      $("qr-clear-btn").addEventListener("click", () => {
+        selectedQrFile = null;
+        stopCameraScanner();
+        if ($("qr-file-input")) $("qr-file-input").value = "";
+        if ($("qr-preview-img")) {
+          $("qr-preview-img").onerror = null;
+          $("qr-preview-img").src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+        }
+        if ($("qr-preview-box")) $("qr-preview-box").hidden = true;
+        setText("qr-file-meta", "PNG, JPEG, WEBP, BMP, GIF • Max 5 MB");
+        if ($("qr-inline-result")) $("qr-inline-result").replaceChildren();
+        setScanStatus("qr-scan-status", "In-Memory OpenCV + Camera Ready", false);
+      });
+    }
 
-    // QR upload + drag & drop
-    $("qr-file-input").addEventListener("change", (e) => selectQrFile(e.target.files[0]));
+    // QR upload + Camera controls
+    if ($("qr-file-input")) {
+      $("qr-file-input").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) selectQrFile(e.target.files[0]);
+        e.target.value = "";
+      });
+    }
     const drop = $("qr-dropzone");
-    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragover"); });
-    drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
-    drop.addEventListener("drop", (e) => {
-      e.preventDefault();
-      drop.classList.remove("dragover");
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) selectQrFile(e.dataTransfer.files[0]);
-    });
-    $("demo-qr-phish-btn").addEventListener("click", () => loadSampleQr("/static/demo_qr_phish.png", "demo_qr_phish.png"));
-    $("demo-qr-safe-btn").addEventListener("click", () => loadSampleQr("/static/demo_qr_safe.png", "demo_qr_safe.png"));
+    if (drop) {
+      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("dragover"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+      drop.addEventListener("drop", (e) => {
+        e.preventDefault();
+        drop.classList.remove("dragover");
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) selectQrFile(e.dataTransfer.files[0]);
+      });
+    }
+    if ($("demo-qr-phish-btn")) $("demo-qr-phish-btn").addEventListener("click", () => loadSampleQr("/static/demo_qr_phish.png", "demo_qr_phish.png"));
+    if ($("demo-qr-safe-btn")) $("demo-qr-safe-btn").addEventListener("click", () => loadSampleQr("/static/demo_qr_safe.png", "demo_qr_safe.png"));
+    if ($("qr-cam-start-btn")) $("qr-cam-start-btn").addEventListener("click", startCameraScanner);
+    if ($("qr-cam-stop-btn")) $("qr-cam-stop-btn").addEventListener("click", stopCameraScanner);
+    if ($("qr-cam-capture-btn")) $("qr-cam-capture-btn").addEventListener("click", captureCameraFrameAndScan);
 
     // Presets
     document.querySelectorAll("[data-preset]").forEach((btn) => {
@@ -1115,30 +2252,125 @@
     });
 
     // History, Reports, Privacy
-    $("refresh-dashboard-btn").addEventListener("click", loadDashboard);
-    $("refresh-history-btn").addEventListener("click", loadHistory);
-    $("history-type-filter").addEventListener("change", loadHistory);
-    $("history-risk-filter").addEventListener("change", loadHistory);
-    $("clear-history-btn").addEventListener("click", clearAllHistory);
-    $("privacy-clear-btn").addEventListener("click", clearAllHistory);
-    $("download-report-btn").addEventListener("click", downloadJsonReport);
+    if ($("refresh-dashboard-btn")) $("refresh-dashboard-btn").addEventListener("click", loadDashboard);
+    if ($("refresh-history-btn")) $("refresh-history-btn").addEventListener("click", loadHistory);
+    if ($("history-type-filter")) $("history-type-filter").addEventListener("change", loadHistory);
+    if ($("history-risk-filter")) $("history-risk-filter").addEventListener("change", loadHistory);
+    if ($("history-search-input")) {
+      let debounceTimer = null;
+      $("history-search-input").addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(loadHistory, 220);
+      });
+    }
+    if ($("clear-history-btn")) $("clear-history-btn").addEventListener("click", clearAllHistory);
+    if ($("privacy-clear-btn")) $("privacy-clear-btn").addEventListener("click", clearAllHistory);
+    if ($("download-report-btn")) $("download-report-btn").addEventListener("click", downloadJsonReport);
+    if ($("download-pdf-btn")) $("download-pdf-btn").addEventListener("click", downloadPdfReport);
+    if ($("analytics-pdf-btn")) $("analytics-pdf-btn").addEventListener("click", downloadPdfReport);
+    if ($("dashboard-pdf-btn")) $("dashboard-pdf-btn").addEventListener("click", downloadPdfReport);
+    if ($("history-pdf-btn")) $("history-pdf-btn").addEventListener("click", downloadPdfReport);
+    if ($("profile-pdf-btn")) $("profile-pdf-btn").addEventListener("click", downloadPdfReport);
 
-    $("privacy-store-toggle").addEventListener("change", async (e) => {
-      try {
-        await apiRequest("/api/privacy/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ store_history: e.target.checked }),
-        });
-        showToast(t("toast_privacy_saved"), "success");
-      } catch (err) {
-        showToast(err.message, "error");
-      }
+    if ($("privacy-store-toggle")) {
+      $("privacy-store-toggle").addEventListener("change", async (e) => {
+        try {
+          await apiRequest("/api/privacy/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ store_history: e.target.checked }),
+          });
+          setText(
+            "sys-privacy-text",
+            e.target.checked ? "Zero Raw Text • SQLite Summaries" : "In-Memory Only (Zero Storage)"
+          );
+          showToast(t("toast_privacy_saved"), "success");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    }
+
+    if ($("analytics-days-filter")) $("analytics-days-filter").addEventListener("change", loadAnalytics);
+    if ($("analytics-cadence-select")) $("analytics-cadence-select").addEventListener("change", redrawAnalyticsCharts);
+    if ($("reports-days-filter")) $("reports-days-filter").addEventListener("change", loadReports);
+
+    // Bind Chart Interactive Hover Tooltips
+    bindCanvasTooltip("activity-line-chart", "activity-tooltip", (x, y) => {
+      const hit = activityHitPoints.find((p) => Math.hypot(p.x - x, p.y - y) < 22);
+      return hit ? hit.text : null;
     });
+    bindCanvasTooltip("analytics-activity-chart", "analytics-activity-tooltip", (x, y) => {
+      const hit = analyticsActivityHits.find((p) => Math.hypot(p.x - x, p.y - y) < 22);
+      return hit ? hit.text : null;
+    });
+    bindCanvasTooltip("channel-bar-chart", "channel-tooltip", (x, y) => {
+      const bar = channelHitBars.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      return bar ? bar.text : null;
+    });
+    bindCanvasTooltip("analytics-channel-chart", "analytics-channel-tooltip", (x, y) => {
+      const bar = analyticsChannelHits.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      return bar ? bar.text : null;
+    });
+    bindCanvasTooltip("analytics-msg-chart", "analytics-msg-tooltip", (x, y) => {
+      const bar = analyticsMsgHitBars.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      return bar ? bar.text : null;
+    });
+    bindCanvasTooltip("dashboard-category-chart", "dash-cat-tooltip", (x, y) => {
+      const bar = dashCategoryHits.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      return bar ? bar.text : null;
+    });
+    bindCanvasTooltip("category-bar-chart", "category-tooltip", (x, y) => {
+      const bar = categoryHitBars.find((b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+      return bar ? bar.text : null;
+    });
+    const resolveDonutTooltip = (getSegments) => (x, y, canvas) => {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const dist = Math.hypot(x - cx, y - cy);
+      if (dist < 56 || dist > 92) return null;
+      let ang = Math.atan2(y - cy, x - cx);
+      if (ang < -Math.PI / 2) ang += Math.PI * 2;
+      const segmentsList = getSegments() || [];
+      const seg = segmentsList.find((s) => ang >= s.start && ang <= s.end);
+      if (!seg) return null;
+      const pct = seg.total > 0 ? Math.round((seg.seg.value / seg.total) * 100) : 0;
+      return seg.seg.label + ": " + seg.seg.value + " (" + pct + "%)";
+    };
+    bindCanvasTooltip("risk-donut-chart", "donut-tooltip", resolveDonutTooltip(() => donutHitSegments));
+    bindCanvasTooltip("analytics-url-risk-chart", "analytics-url-tooltip", resolveDonutTooltip(() => analyticsUrlDonutHits));
 
+    applyTheme(currentTheme, false);
     applyLanguage(currentLang, false);
+    renderNotifications();
+    if (window.SafeLinkV2 && window.SafeLinkV2.init) {
+      window.SafeLinkV2.init({
+        apiRequest,
+        buildResultNode,
+        renderLoadingSkeleton,
+        showToast,
+        loadDashboard,
+        getLang: () => currentLang,
+      });
+    }
+    if (window.SafeLinkNext && window.SafeLinkNext.init) {
+      window.SafeLinkNext.init({
+        apiRequest,
+        buildResultNode,
+        renderLoadingSkeleton,
+        showToast,
+        switchView,
+        getLang: () => currentLang,
+      });
+    }
     checkHealth();
     loadDashboard();
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(redrawOverviewCharts, 140);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", init);

@@ -1,4 +1,4 @@
-"""Modular Microsoft Services Integration Architecture for SafeLink AI.
+"""Modular Microsoft Services Integration Architecture for SafeLink.
 
 This module provides non-fabricated status reporting and official OAuth/API
 blueprints for Microsoft Defender, Outlook, Microsoft 365, Graph API, and Azure.
@@ -50,7 +50,7 @@ class MicrosoftIntegrationManager:
                     "auth_method": "Office.js NAA (Nested App Authentication) + Entra ID SSO",
                     "documented_scopes": ["Mail.Read"],
                     "required_env": ["MS_GRAPH_TENANT_ID", "MS_GRAPH_CLIENT_ID"],
-                    "purpose": "Display real-time SafeLink AI phishing risk banners inside Outlook Web & Desktop.",
+                    "purpose": "Display real-time SafeLink phishing risk banners inside Outlook Web & Desktop.",
                 },
                 {
                     "id": "microsoft_defender",

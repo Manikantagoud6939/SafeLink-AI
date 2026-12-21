@@ -13,11 +13,12 @@ import json
 import sqlite3
 from collections import Counter
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
 from config import settings
+from security.redaction import redact_sensitive_text
 
 
 class DatabaseManager:
@@ -48,6 +49,7 @@ class DatabaseManager:
                     analysis_type TEXT NOT NULL,
                     risk_score INTEGER NOT NULL,
                     risk_level TEXT NOT NULL,
+                    severity_tier TEXT NOT NULL DEFAULT '',
                     prediction TEXT NOT NULL DEFAULT 'Legitimate',
                     summary TEXT NOT NULL,
                     indicator_count INTEGER NOT NULL DEFAULT 0,
@@ -71,12 +73,56 @@ class DatabaseManager:
                 conn.execute(
                     "UPDATE analysis_history SET prediction = 'Phishing / Scam' WHERE risk_level = 'High Risk'"
                 )
+            if "severity_tier" not in cols:
+                conn.execute(
+                    "ALTER TABLE analysis_history ADD COLUMN severity_tier TEXT NOT NULL DEFAULT ''"
+                )
+            if "analysis_source" not in cols:
+                conn.execute(
+                    "ALTER TABLE analysis_history ADD COLUMN analysis_source TEXT NOT NULL DEFAULT 'local_offline'"
+                )
 
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_analysis_created_at ON analysis_history(created_at DESC)"
             )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_analysis_type ON analysis_history(analysis_type)"
+            )
+
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_feedback (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    analysis_id INTEGER,
+                    analysis_type TEXT NOT NULL,
+                    predicted_label TEXT NOT NULL DEFAULT '',
+                    user_label TEXT NOT NULL,
+                    privacy_consent INTEGER NOT NULL DEFAULT 1,
+                    redacted_note TEXT NOT NULL DEFAULT '',
+                    review_status TEXT NOT NULL DEFAULT 'pending',
+                    reviewer_note TEXT NOT NULL DEFAULT '',
+                    auto_retrain_triggered INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    reviewed_at TEXT
+                )
+                """
+            )
+
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incident_reports (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    incident_id TEXT NOT NULL UNIQUE,
+                    analysis_id INTEGER,
+                    channel TEXT NOT NULL,
+                    risk_score INTEGER NOT NULL,
+                    severity_tier TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    indicator_count INTEGER NOT NULL DEFAULT 0,
+                    auto_submitted INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                )
+                """
             )
 
             conn.execute(
@@ -120,6 +166,8 @@ class DatabaseManager:
         urls_count: int,
         engine_mode: str,
         content_fingerprint: str,
+        severity_tier: str = "",
+        analysis_source: str = "local_offline",
     ) -> dict:
         """Persist a single non-sensitive analysis summary row and return metadata."""
         created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -132,39 +180,46 @@ class DatabaseManager:
                     analysis_type,
                     risk_score,
                     risk_level,
+                    severity_tier,
                     prediction,
                     summary,
                     indicator_count,
                     categories_json,
                     urls_count,
                     engine_mode,
+                    analysis_source,
                     content_fingerprint,
                     created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     analysis_type,
                     int(risk_score),
                     risk_level,
+                    severity_tier,
                     prediction,
                     summary,
                     int(indicator_count),
                     categories_json,
                     int(urls_count),
                     engine_mode,
+                    analysis_source,
                     content_fingerprint,
                     created_at,
                 ),
             )
-            record_id = int(cursor.lastrowid)
+            record_id = int(cursor.lastrowid or 0)
 
         return {"id": record_id, "created_at": created_at}
 
     def delete_history_item(self, record_id: int) -> bool:
         """Delete a single scan summary by ID."""
+        rid = int(record_id)
+        if rid < 1 or rid > 9_223_372_036_854_775_807:
+            return False
         with self._connect() as conn:
-            cursor = conn.execute("DELETE FROM analysis_history WHERE id = ?", (int(record_id),))
+            cursor = conn.execute("DELETE FROM analysis_history WHERE id = ?", (rid,))
             return cursor.rowcount > 0
 
     def clear_history(self) -> int:
@@ -178,18 +233,32 @@ class DatabaseManager:
         limit: int = 50,
         analysis_type: str | None = None,
         risk_level: str | None = None,
+        search: str | None = None,
+        days: int | None = None,
     ) -> list[dict]:
         """Retrieve anonymized analysis history using parameterized filters."""
         safe_limit = max(1, min(200, int(limit)))
         clauses: list[str] = []
         params: list[object] = []
 
+        if days is not None and days > 0:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days))).strftime("%Y-%m-%dT%H:%M:%SZ")
+            clauses.append("created_at >= ?")
+            params.append(cutoff)
         if analysis_type:
             clauses.append("analysis_type = ?")
             params.append(analysis_type.lower())
         if risk_level:
             clauses.append("risk_level = ?")
             params.append(risk_level)
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            clauses.append(
+                "(LOWER(summary) LIKE LOWER(?) OR LOWER(categories_json) LIKE LOWER(?) "
+                "OR LOWER(analysis_type) LIKE LOWER(?) OR LOWER(content_fingerprint) LIKE LOWER(?) "
+                "OR CAST(id AS TEXT) = ?)"
+            )
+            params.extend([term, term, term, term, search.strip().lstrip("#")])
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         query = f"""
@@ -198,12 +267,14 @@ class DatabaseManager:
                 analysis_type,
                 risk_score,
                 risk_level,
+                severity_tier,
                 prediction,
                 summary,
                 indicator_count,
                 categories_json,
                 urls_count,
                 engine_mode,
+                analysis_source,
                 content_fingerprint,
                 created_at
             FROM analysis_history
@@ -226,11 +297,18 @@ class DatabaseManager:
             results.append(item)
         return results
 
-    def get_dashboard_stats(self) -> dict:
+    def get_dashboard_stats(self, days: int | None = None) -> dict:
         """Aggregate real database metrics without fabricating counts."""
+        where_clause = ""
+        params: tuple[object, ...] = ()
+        if days is not None and days > 0:
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days))).strftime("%Y-%m-%dT%H:%M:%SZ")
+            where_clause = "WHERE created_at >= ?"
+            params = (cutoff,)
+
         with self._connect() as conn:
             agg = conn.execute(
-                """
+                f"""
                 SELECT
                     COUNT(*) AS total_analyses,
                     COALESCE(SUM(CASE WHEN risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_risk_count,
@@ -238,31 +316,81 @@ class DatabaseManager:
                     COALESCE(SUM(CASE WHEN risk_level = 'Low Risk' THEN 1 ELSE 0 END), 0) AS low_risk_count,
                     COALESCE(SUM(CASE WHEN risk_level = 'High Risk' OR prediction = 'Phishing / Scam' THEN 1 ELSE 0 END), 0) AS phishing_detected,
                     COALESCE(SUM(CASE WHEN risk_level = 'Low Risk' AND prediction != 'Phishing / Scam' THEN 1 ELSE 0 END), 0) AS legitimate_messages,
-                    COALESCE(SUM(CASE WHEN (analysis_type IN ('url', 'qr') OR urls_count > 0) AND risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_risk_urls,
+                    COALESCE(SUM(CASE WHEN (analysis_type IN ('url', 'domain', 'qr') OR urls_count > 0) AND risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_risk_urls,
+                    COALESCE(SUM(CASE WHEN analysis_type IN ('url', 'domain', 'qr') THEN 1 ELSE 0 END), 0) AS urls_scanned_count,
+                    COALESCE(SUM(CASE WHEN analysis_type IN ('url', 'domain', 'qr') AND risk_level = 'Low Risk' AND severity_tier != 'Unverified' THEN 1 ELSE 0 END), 0) AS safe_urls_count,
+                    COALESCE(SUM(CASE WHEN analysis_type IN ('email', 'sms', 'call', 'upi', 'job_lottery', 'screenshot') AND risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_risk_messages_count,
+                    COALESCE(SUM(CASE WHEN analysis_type IN ('email', 'sms', 'call', 'upi', 'job_lottery', 'screenshot') AND risk_level IN ('Medium Risk', 'High Risk') THEN 1 ELSE 0 END), 0) AS suspicious_messages_count,
+                    COALESCE(SUM(CASE WHEN analysis_source = 'live_api' THEN 1 ELSE 0 END), 0) AS live_api_analyses,
+                    COALESCE(SUM(CASE WHEN analysis_source != 'live_api' OR analysis_source IS NULL THEN 1 ELSE 0 END), 0) AS local_offline_analyses,
+                    COALESCE(SUM(CASE WHEN risk_score >= 85 THEN 1 ELSE 0 END), 0) AS critical_risk_count,
                     COALESCE(AVG(risk_score), 0.0) AS average_risk_score
                 FROM analysis_history
-                """
+                {where_clause}
+                """,
+                params,
             ).fetchone()
 
+            activity_rows = conn.execute(
+                f"""
+                SELECT
+                    substr(created_at, 1, 10) AS scan_date,
+                    COUNT(*) AS total_scans,
+                    COALESCE(SUM(CASE WHEN risk_level IN ('Medium Risk', 'High Risk') THEN 1 ELSE 0 END), 0) AS flagged_threats
+                FROM analysis_history
+                {where_clause}
+                GROUP BY substr(created_at, 1, 10)
+                ORDER BY scan_date DESC
+                LIMIT 14
+                """,
+                params,
+            ).fetchall()
+
+            weekly_rows = conn.execute(
+                f"""
+                SELECT
+                    strftime('%Y-W%W', created_at) AS scan_week,
+                    COUNT(*) AS total_scans,
+                    COALESCE(SUM(CASE WHEN risk_level IN ('Medium Risk', 'High Risk') THEN 1 ELSE 0 END), 0) AS flagged_threats
+                FROM analysis_history
+                {where_clause}
+                GROUP BY strftime('%Y-W%W', created_at)
+                ORDER BY scan_week DESC
+                LIMIT 8
+                """,
+                params,
+            ).fetchall()
+
             channel_rows = conn.execute(
-                """
+                f"""
                 SELECT
                     analysis_type,
                     COALESCE(SUM(CASE WHEN risk_level = 'Low Risk' THEN 1 ELSE 0 END), 0) AS low_count,
                     COALESCE(SUM(CASE WHEN risk_level = 'Medium Risk' THEN 1 ELSE 0 END), 0) AS medium_count,
                     COALESCE(SUM(CASE WHEN risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_count
                 FROM analysis_history
+                {where_clause}
                 GROUP BY analysis_type
-                """
+                """,
+                params,
             ).fetchall()
 
-            cat_rows = conn.execute("SELECT categories_json FROM analysis_history").fetchall()
+            cat_rows = conn.execute(
+                f"SELECT categories_json FROM analysis_history {where_clause}",
+                params,
+            ).fetchall()
 
         breakdown = {
             "email": {"low": 0, "medium": 0, "high": 0},
             "sms": {"low": 0, "medium": 0, "high": 0},
             "url": {"low": 0, "medium": 0, "high": 0},
             "qr": {"low": 0, "medium": 0, "high": 0},
+            "domain": {"low": 0, "medium": 0, "high": 0},
+            "email_auth": {"low": 0, "medium": 0, "high": 0},
+            "screenshot": {"low": 0, "medium": 0, "high": 0},
+            "call": {"low": 0, "medium": 0, "high": 0},
+            "upi": {"low": 0, "medium": 0, "high": 0},
+            "job_lottery": {"low": 0, "medium": 0, "high": 0},
         }
         for row in channel_rows:
             ch = row["analysis_type"]
@@ -287,21 +415,232 @@ class DatabaseManager:
             for name, count in cat_counter.most_common(6)
         ]
 
-        recent = self.get_history(limit=8)
+        recent = self.get_history(limit=8, days=days)
+        recent_threats = [
+            row
+            for row in self.get_history(limit=16, days=days)
+            if row.get("risk_level") in ("High Risk", "Medium Risk") or row.get("prediction") == "Phishing / Scam"
+        ][:8]
+        activity_series = [
+            {
+                "date": str(row["scan_date"]),
+                "total": int(row["total_scans"]),
+                "threats": int(row["flagged_threats"]),
+            }
+            for row in reversed(activity_rows)
+        ]
+        weekly_series = [
+            {
+                "date": str(row["scan_week"]),
+                "total": int(row["total_scans"]),
+                "threats": int(row["flagged_threats"]),
+            }
+            for row in reversed(weekly_rows)
+        ]
 
         return {
+            "days_window": days,
             "total_analyses": int(agg["total_analyses"]),
             "high_risk_count": int(agg["high_risk_count"]),
+            "critical_risk_count": int(agg["critical_risk_count"]),
             "medium_risk_count": int(agg["medium_risk_count"]),
             "low_risk_count": int(agg["low_risk_count"]),
             "phishing_detected": int(agg["phishing_detected"]),
             "legitimate_messages": int(agg["legitimate_messages"]),
+            "urls_scanned_count": int(agg["urls_scanned_count"]),
+            "safe_urls_count": int(agg["safe_urls_count"]),
+            "high_risk_messages_count": int(agg["high_risk_messages_count"]),
+            "suspicious_messages_count": int(agg["suspicious_messages_count"]),
             "high_risk_urls": int(agg["high_risk_urls"]),
             "average_risk_score": round(float(agg["average_risk_score"]), 1),
             "channel_breakdown": breakdown,
+            "analysis_source_breakdown": {
+                "live_api": int(agg["live_api_analyses"]),
+                "local_offline": int(agg["local_offline_analyses"]),
+            },
             "top_categories": top_categories,
+            "activity_series": activity_series,
+            "weekly_series": weekly_series,
             "recent_analyses": recent,
+            "recent_threats": recent_threats,
             "store_history_enabled": self.get_store_history_enabled(),
+        }
+
+    def save_feedback(
+        self,
+        analysis_type: str,
+        user_label: str,
+        predicted_label: str = "",
+        analysis_id: int | None = None,
+        note: str = "",
+        privacy_consent: bool = True,
+    ) -> dict:
+        """Store privacy-safe user feedback for admin review (NEVER triggers auto-retraining)."""
+        created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        safe_note = redact_sensitive_text(note, max_length=400) if privacy_consent else ""
+        safe_aid = int(analysis_id) if analysis_id is not None and 1 <= int(analysis_id) <= 9_223_372_036_854_775_807 else None
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO user_feedback (
+                    analysis_id, analysis_type, predicted_label, user_label,
+                    privacy_consent, redacted_note, review_status, reviewer_note,
+                    auto_retrain_triggered, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, 'pending', '', 0, ?)
+                """,
+                (
+                    safe_aid,
+                    analysis_type.lower(),
+                    predicted_label[:80],
+                    user_label.lower(),
+                    1 if privacy_consent else 0,
+                    safe_note,
+                    created_at,
+                ),
+            )
+            fid = int(cur.lastrowid or 0)
+        return {
+            "id": fid,
+            "review_status": "pending",
+            "auto_retrain_triggered": False,
+            "note_stored": bool(safe_note),
+            "created_at": created_at,
+        }
+
+    def list_feedback(self, status: str | None = None, limit: int = 100) -> list[dict]:
+        safe_limit = max(1, min(200, int(limit)))
+        params: list[object] = []
+        where_sql = ""
+        if status in ("pending", "approved", "rejected"):
+            where_sql = "WHERE review_status = ?"
+            params.append(status)
+        params.append(safe_limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT id, analysis_id, analysis_type, predicted_label, user_label,
+                       privacy_consent, redacted_note, review_status, reviewer_note,
+                       auto_retrain_triggered, created_at, reviewed_at
+                FROM user_feedback
+                {where_sql}
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+        result = []
+        for r in rows:
+            item = dict(r)
+            item["privacy_consent"] = bool(item["privacy_consent"])
+            item["auto_retrain_triggered"] = False
+            result.append(item)
+        return result
+
+    def review_feedback(self, feedback_id: int, status: str, reviewer_note: str = "") -> dict | None:
+        rid = int(feedback_id)
+        if rid < 1 or rid > 9_223_372_036_854_775_807:
+            return None
+        reviewed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        safe_note = redact_sensitive_text(reviewer_note, max_length=300)
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                UPDATE user_feedback
+                SET review_status = ?, reviewer_note = ?, reviewed_at = ?, auto_retrain_triggered = 0
+                WHERE id = ?
+                """,
+                (status, safe_note, reviewed_at, rid),
+            )
+            if cur.rowcount == 0:
+                return None
+        return {
+            "id": rid,
+            "review_status": status,
+            "reviewer_note": safe_note,
+            "reviewed_at": reviewed_at,
+            "auto_retrain_triggered": False,
+        }
+
+    def export_verified_feedback(self) -> list[dict]:
+        """Return ONLY admin-approved, privacy-redacted feedback rows for future offline review."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, analysis_id, analysis_type, predicted_label, user_label,
+                       redacted_note, reviewer_note, created_at, reviewed_at
+                FROM user_feedback
+                WHERE review_status = 'approved'
+                ORDER BY id ASC
+                """
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_incident_summary(self, incident: dict) -> dict:
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO incident_reports (
+                    incident_id, analysis_id, channel, risk_score, severity_tier,
+                    summary, indicator_count, auto_submitted, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    incident["incident_id"],
+                    incident.get("analysis_id"),
+                    incident["channel"],
+                    int(incident["risk_score"]),
+                    incident["severity_tier"],
+                    redact_sensitive_text(incident.get("summary", ""), max_length=300),
+                    len(incident.get("indicators", [])),
+                    incident["generated_at"],
+                ),
+            )
+        return {"incident_id": incident["incident_id"], "auto_submitted": False}
+
+    def list_incidents(self, limit: int = 50) -> list[dict]:
+        safe_limit = max(1, min(200, int(limit)))
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT incident_id, analysis_id, channel, risk_score, severity_tier,
+                       summary, indicator_count, auto_submitted, created_at
+                FROM incident_reports
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
+        items = []
+        for r in rows:
+            d = dict(r)
+            d["auto_submitted"] = bool(d["auto_submitted"])
+            items.append(d)
+        return items
+
+    def get_admin_overview(self) -> dict:
+        stats = self.get_dashboard_stats()
+        with self._connect() as conn:
+            fb_rows = conn.execute(
+                "SELECT review_status, COUNT(*) AS cnt FROM user_feedback GROUP BY review_status"
+            ).fetchall()
+            inc_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM incident_reports").fetchone()
+        fb_counts = {"pending": 0, "approved": 0, "rejected": 0}
+        for row in fb_rows:
+            if row["review_status"] in fb_counts:
+                fb_counts[row["review_status"]] = int(row["cnt"])
+        return {
+            "total_analyses": stats["total_analyses"],
+            "high_risk_count": stats["high_risk_count"],
+            "medium_risk_count": stats["medium_risk_count"],
+            "low_risk_count": stats["low_risk_count"],
+            "analysis_source_breakdown": stats["analysis_source_breakdown"],
+            "channel_breakdown": stats["channel_breakdown"],
+            "feedback_counts": fb_counts,
+            "incident_reports_count": int(inc_cnt["cnt"] if inc_cnt else 0),
+            "raw_private_submissions_exposed": False,
+            "auto_retrain_enabled": False,
         }
 
     def check_connection(self) -> bool:

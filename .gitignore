@@ -17,8 +17,10 @@ env/
 *.sqlite
 *.sqlite3
 
-# IDE & OS
+# IDE, OS & Local Generated Artifacts
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
+scratch/
+SafeLink_AI_Complete_Files_A_to_Z.pdf

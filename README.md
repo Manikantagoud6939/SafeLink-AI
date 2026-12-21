@@ -1,6 +1,6 @@
-# SafeLink AI — AI-Powered Phishing, Scam, URL & QR Threat Detection Platform
+# SafeLink — AI-Powered Phishing, Scam, URL & QR Threat Detection Platform
 
-SafeLink AI is an upgraded full-stack cybersecurity web application combining a **calibrated scikit-learn ML classifier**, **lexical URL threat analysis**, **OpenCV QR-code decoding**, **suspicious keyword highlighting**, **multilingual support (English, Hindi, Telugu)**, and **privacy-first SQLite controls**.
+SafeLink is an upgraded full-stack cybersecurity web application combining a **calibrated scikit-learn ML classifier**, **lexical URL threat analysis**, **OpenCV QR-code decoding**, **suspicious keyword highlighting**, **multilingual support (English, Hindi, Telugu)**, and **privacy-first SQLite controls**.
 
 ---
 
@@ -11,14 +11,14 @@ SafeLink AI is an upgraded full-stack cybersecurity web application combining a 
   - **Email Scanner**: Detects sender/domain spoofing, `From`/`Reply-To` mismatches, urgency coercion, credential requests, BEC wire/gift-card lures, and embedded URLs.
   - **SMS Scanner**: Detects fake prizes, parcel delivery fees, KYC/banking warnings, OTP theft (while preserving legitimate *"Do NOT share this OTP"* bank alerts), and shortened links.
   - **URL Scanner**: Offline lexical analysis (IP hosts, `@` authority tricks, Punycode/IDN homographs, subdomain spoofing, suspicious TLDs, shorteners, credential paths). Explicitly notes HTTPS encryption alone does not prove site safety.
-  - **QR Scanner**: Upload PNG/JPEG/WEBP/BMP/GIF images (`<= 2 MB`), decode embedded QR payloads in memory via OpenCV, inspect extracted destinations safely, and warn users without ever auto-opening links.
+  - **QR Scanner**: Upload PNG/JPEG/WEBP/BMP/GIF images (`<= 5 MB`), decode embedded QR payloads in memory via OpenCV, inspect extracted destinations safely, and warn users without ever auto-opening links.
 - **Risk Score vs. Model Confidence**:
-  - **Risk Categories**: `0–30` Low Risk, `31–60` Medium Risk, `61–100` High Risk.
+  - **Risk Tiers**: `0–30` Low Risk (`Safe` for trusted allowlisted domains or `Unverified (No Patterns Found)` for unknown URLs), `31–60` Suspicious (Medium Risk), `61–84` High Risk, `85–100` Critical Risk.
   - **Model Confidence**: Calibrated ML probability (`%`) for the predicted label, displayed separately from the operational Risk Score (`0–100`).
 - **Suspicious Keyword & URL Highlighting**: Inline `<mark>` highlights for `URGENT`, `VERIFY ACCOUNT`, `CLICK HERE`, `WIN PRIZE`, `OTP`, `PASSWORD`, `ACCOUNT BLOCKED`, `KYC UPDATE`, `CLAIM NOW`, `BANK VERIFICATION`, plus a safeguard preventing single-keyword false positives.
-- **Multilingual UI & Verdicts**: Full runtime switching across **English (`en`)**, **Hindi (`hi`)**, and **Telugu (`te`)** for navigation, dashboard labels, risk categories, recommendations, and error messages.
-- **Security & Privacy Controls**: Per-IP rate limiting (`429`), `64 KB` JSON / `2 MB` QR upload size limits, XSS-safe DOM rendering (zero `innerHTML`), CSP + security headers, optional HTTPS TLS (`SSL_CERTFILE`/`SSL_KEYFILE`), zero raw private message storage, history logging toggle (`POST /api/privacy/settings`), and single/bulk history deletion (`DELETE /api/history`).
-- **11-Section Dashboard**: Overview, Email Scanner, SMS Scanner, URL Scanner, QR Scanner, Scan History, Threat Analytics (with live Confusion Matrix), Security Reports (JSON export + Competitor Analysis), Language Settings, Privacy Settings, and About SafeLink AI.
+- **Multilingual UI & Verdicts**: Full runtime switching across **English (`en`)**, **Hindi (`hi`)**, and **Telugu (`te`)** for navigation, dashboard labels, severity categories, alerts, recommendations, and error messages.
+- **Enterprise UI & Privacy Controls**: Collapsible sidebar, Dark Navy / Light Enterprise themes, Notification Center, Analyst Profile, Global Search, Camera + Upload QR scanning (`<= 5 MB`), interactive charts with hover tooltips, loading skeletons, PDF (`GET /api/reports/pdf`) & JSON report exports, optional `SAFELINK_API_TOKEN` auth guard, rate limiting (`429`), zero raw private message storage, history toggle, and single/bulk deletion.
+- **18-Section Cybersecurity Platform**: Overview Dashboard (Status Bar, KPIs & Threat Detection Activity Graph), URL Scanner, Domain Intelligence (lookalikes, entropy, static redirect chains), Email Scanner, Email Authentication (offline SPF/DKIM/DMARC), SMS Scanner, QR Scanner (Upload, Camera & `upi://pay` URIs), Screenshot Analyzer (local Windows 11 OCR), Call Transcript Analyzer (EN/HI/TE + `.txt` upload; NOT live calls), UPI Scam Detection (zero payment execution), Job & Lottery Scams, Threat Intelligence / Analytics (Live vs. Local source breakdown, Confusion Matrix & ML Metrics), Scan History (all 10 channels), Security Reports (Summary PDF, Single-Scan Privacy-Opt-In PDF & Incident Report PDF), Feedback (PII-redacted manual review), Admin Dashboard (optional `SAFELINK_ADMIN_TOKEN`), Settings, and Help & Support.
 
 ---
 
@@ -28,7 +28,7 @@ These integrations are implemented modularly and safely report `not_configured` 
 - **Google Safe Browsing API v4**: Requires `GOOGLE_SAFE_BROWSING_API_KEY`.
 - **VirusTotal API v3**: Requires `VIRUSTOTAL_API_KEY`.
 - **Microsoft Azure & Azure AI Foundry**: Requires `AZURE_AI_ENABLED=true`, `AZURE_AI_ENDPOINT`, `AZURE_AI_DEPLOYMENT`, `AZURE_AI_API_KEY`.
-- **Microsoft Graph / Outlook / Defender / M365**: Requires Azure Entra ID app registration (`MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_DEFENDER_ENABLED`) and official OAuth 2.0 user/admin consent (`Mail.Read`, `ThreatSubmission.ReadWrite`). SafeLink AI never collects user Microsoft passwords.
+- **Microsoft Graph / Outlook / Defender / M365**: Requires Azure Entra ID app registration (`MS_GRAPH_TENANT_ID`, `MS_GRAPH_CLIENT_ID`, `MS_DEFENDER_ENABLED`) and official OAuth 2.0 user/admin consent (`Mail.Read`, `ThreatSubmission.ReadWrite`). SafeLink never collects user Microsoft passwords.
 - **HTTPS TLS Server Mode**: Requires `SAFELINK_SSL_CERTFILE` and `SAFELINK_SSL_KEYFILE` paths.
 
 ---
@@ -53,7 +53,7 @@ python -m ml.train_model
 python main.py
 ```
 
-Open **`http://127.0.0.1:8000/`** in your browser. Interactive Swagger docs are at `http://127.0.0.1:8000/api/docs`.
+Open **`http://127.0.0.1:8000/`** on this laptop, or open the printed **Network access** URL (e.g., `http://<your-wifi-ip>:8000/`) from phones, tablets, or other laptops on the same Wi-Fi network. (To restrict access to this machine only, set `SAFELINK_HOST=127.0.0.1` in `.env`.) Interactive Swagger docs are at `/api/docs`.
 
 ---
 
@@ -83,14 +83,15 @@ Training (`data/train_dataset.csv`, 156 rows) and testing (`data/test_dataset.cs
 | `POST` | `/api/analyze/sms` | Analyze SMS text with KYC/OTP/prize/delivery detection |
 | `POST` | `/api/analyze/url` | Static lexical URL analysis + optional Threat Intel API lookup |
 | `POST` | `/api/analyze/qr` | Multipart image upload -> OpenCV QR decode -> destination analysis |
-| `GET` | `/api/dashboard` | Real SQLite counts, channel breakdown, top categories, recent scans |
-| `GET` | `/api/history` | Filtered anonymized scan history (`limit`, `analysis_type`, `risk_level`) |
+| `GET` | `/api/dashboard` | Real SQLite counts (`urls_scanned_count`, `safe_urls_count`, `high_risk_messages_count`, `suspicious_messages_count`, `activity_series`), charts, recent scans (`?days=`) |
+| `GET` | `/api/history` | Searchable & filtered anonymized scan history (`limit`, `analysis_type`, `risk_level`, `search`, `days`) |
 | `DELETE` | `/api/history/{id}` | Delete a single scan summary record |
 | `DELETE` | `/api/history` | Clear all scan history records |
 | `GET` | `/api/model/evaluation` | Actual held-out ML metrics & confusion matrix |
 | `GET` | `/api/integrations/status` | Microsoft & Threat Intelligence API configuration readiness |
 | `GET` / `POST` | `/api/privacy/settings` | Read or toggle anonymized SQLite history logging |
 | `GET` | `/api/reports/summary` | Exportable JSON security & telemetry summary |
+| `GET` | `/api/reports/pdf` | Downloadable PDF 1.4 security & telemetry report |
 
 ---
 
@@ -107,10 +108,10 @@ Training (`data/train_dataset.csv`, 156 rows) and testing (`data/test_dataset.cs
 
 ## 7. Automated Testing Report
 
-Run the full test suite (32 tests across 5 test modules):
+Run the full test suite (51 tests across 6 test modules):
 ```powershell
-py -3.14 -m unittest tests.test_ml tests.test_qr tests.test_detection tests.test_api security.security_tests -v
+py -3.14 -m unittest tests.test_ml tests.test_qr tests.test_detection tests.test_api security.security_tests tests.test_v2_modules -v
 ```
-Covers ML train/test disjointness, heuristic fallback when model is missing, QR decoding and SVG/corrupted file rejection, single-keyword false-positive guard, Threat Intel API timeout resilience, API endpoints, multilingual responses, privacy toggle/delete, rate limiting (`429`), payload limits (`413`), SQL injection resistance, zero network execution on offline URL/QR scans, and raw SQLite privacy inspection.
+Covers ML train/test disjointness, heuristic fallback, QR + `upi://pay` decoding, SVG/corrupted image rejection, Windows OCR extraction, EN/HI/TE call transcripts, domain lookalikes/entropy/static redirects, missing-header SPF/DKIM/DMARC honesty, signal deduplication, PII redaction, privacy opt-in single-scan PDF, incident reports, feedback non-auto-retraining, admin token guard, rate limiting (`429`), payload limits (`413`), SQL injection resistance, zero network execution, and raw SQLite privacy inspection.
 
-See [docs/architecture.md](docs/architecture.md) for the full system architecture diagram and [presentation/project_details.md](presentation/project_details.md) for the hackathon presentation outline.
+See [docs/architecture.md](docs/architecture.md), [docs/api_docs.md](docs/api_docs.md), [presentation/demo_script.md](presentation/demo_script.md), and [presentation/project_details.md](presentation/project_details.md).

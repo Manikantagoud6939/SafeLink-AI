@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: safelink-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Change "free" to "starter" in the Render dashboard if you want true 24/7 no-sleep uptime.
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SAFELINK_HOST
+        value: 0.0.0.0
+      - key: SAFELINK_TRUST_PROXY
+        value: "true"
+      - key: SAFELINK_RATE_LIMIT_ENABLED
+        value: "true"
+      - key: SAFELINK_RATE_LIMIT_PER_MIN
+        value: "60"
+      # Strongly recommended for public cloud deployments:
+      - key: SAFELINK_ADMIN_TOKEN
+        sync: false
+      - key: SAFELINK_API_TOKEN
+        sync: false
+      # Optional external APIs (leave unset for offline-only mode):
+      - key: GOOGLE_SAFE_BROWSING_API_KEY
+        sync: false
+      - key: VIRUSTOTAL_API_KEY
+        sync: false

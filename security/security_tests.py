@@ -6,10 +6,15 @@ import os
 import re
 import socket
 import sqlite3
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from fastapi.testclient import TestClient
 
@@ -53,6 +58,39 @@ class TestSafeLinkSecurity(unittest.TestCase):
             blocked = rl_client.post("/api/analyze/sms", json={"content": "Hello three", "check_threat_intel": False})
             self.assertEqual(blocked.status_code, 429)
             self.assertIn("Retry-After", blocked.headers)
+
+            # Verify X-Forwarded-For cannot spoof rate limiting when trust_proxy_headers=False
+            spoofed = rl_client.post(
+                "/api/analyze/sms",
+                json={"content": "Spoof attempt", "check_threat_intel": False},
+                headers={"X-Forwarded-For": "203.0.113.99"},
+            )
+            self.assertEqual(spoofed.status_code, 429)
+
+            # When behind trusted local proxy, distinct forwarded IPs get independent buckets
+            proxy_app = create_app(
+                db_path=rl_db,
+                rate_limit_enabled=True,
+                rate_limit_per_min=1,
+                trust_proxy_headers=True,
+            )
+            proxy_client = TestClient(proxy_app)
+            self.assertEqual(
+                proxy_client.post(
+                    "/api/analyze/sms",
+                    json={"content": "User A", "check_threat_intel": False},
+                    headers={"X-Forwarded-For": "198.51.100.1"},
+                ).status_code,
+                200,
+            )
+            self.assertEqual(
+                proxy_client.post(
+                    "/api/analyze/sms",
+                    json={"content": "User B", "check_threat_intel": False},
+                    headers={"X-Forwarded-For": "198.51.100.2"},
+                ).status_code,
+                200,
+            )
         finally:
             if os.path.exists(rl_db):
                 os.unlink(rl_db)
@@ -77,7 +115,16 @@ class TestSafeLinkSecurity(unittest.TestCase):
             200,
         )
         self.assertEqual(self.client.get("/api/history?analysis_type=email'%20OR%201=1--").status_code, 422)
+        self.assertEqual(self.client.get("/api/history?search=' OR 1=1 --").json()["count"], 0)
         self.assertEqual(self.client.get("/api/dashboard").json()["total_analyses"], 1)
+
+    def test_optional_api_token_authentication_guard(self) -> None:
+        with patch.object(settings, "API_AUTH_TOKEN", "test-secret-token-123"):
+            denied = self.client.get("/api/dashboard")
+            self.assertEqual(denied.status_code, 401)
+            allowed = self.client.get("/api/dashboard", headers={"X-API-Key": "test-secret-token-123"})
+            self.assertEqual(allowed.status_code, 200)
+            self.assertEqual(self.client.get("/api/health").status_code, 200)
 
     def test_zero_network_execution_when_scanning_urls_and_qr(self) -> None:
         def forbid_network(*_args, **_kwargs):
@@ -128,8 +175,12 @@ class TestSafeLinkSecurity(unittest.TestCase):
         self.assertNotIn(secret_url_tok, serialized)
 
     def test_frontend_js_avoids_unsafe_innerhtml(self) -> None:
-        for name in ("script.js", "i18n.js"):
-            js_text = (Path(settings.FRONTEND_DIR) / name).read_text(encoding="utf-8")
+        targets = [
+            Path(settings.FRONTEND_DIR) / name
+            for name in ("script.js", "i18n.js", "v2_modules.js", "network_bg.js", "nextlevel.js")
+        ] + [Path(settings.PRESENTATION_SITE_DIR) / "script.js"]
+        for js_path in targets:
+            js_text = js_path.read_text(encoding="utf-8")
             self.assertIsNone(
                 re.search(r"\.\s*(?:innerHTML|outerHTML)\b|insertAdjacentHTML\s*\(", js_text)
             )

@@ -1,12 +1,12 @@
-# SafeLink AI — 10-Slide Hackathon Presentation Outline
+# SafeLink — 10-Slide Hackathon Presentation Outline
 
-**Project Name:** SafeLink AI v2.0  
+**Project Name:** SafeLink v2.0  
 **Tagline:** Explainable AI/ML Phishing, SMS, URL & QR Scam Detection Platform  
 
 ---
 
 ## Slide 1: Project Introduction
-- **Title:** SafeLink AI — AI-Powered Phishing, Scam, URL & QR Threat Detection
+- **Title:** SafeLink — AI-Powered Phishing, Scam, URL & QR Threat Detection
 - **Problem Hook:** Modern attacks span Outlook phishing, SMS KYC/OTP smishing, lookalike URLs, and malicious QR codes ("quishing").
 - **Our Solution:** A privacy-first, multilingual (English, Hindi, Telugu) threat analysis platform combining calibrated machine learning, lexical URL inspection, QR decoding, and explainable risk scoring.
 
@@ -18,7 +18,7 @@
 - Single-channel tools ignore coordinated email + SMS + QR campaigns.
 - Many web checkers offer opaque verdicts without explaining *why*, store pasted private content, or treat HTTPS alone as proof of safety.
 
-## Slide 4: Proposed Solution — SafeLink AI
+## Slide 4: Proposed Solution — SafeLink
 - Hybrid **Calibrated ML Classifier** (`scikit-learn` word/char TF-IDF + 20 lexical security features) paired with deterministic rules and offline URL/QR parsers.
 - Clear distinction between **Model Confidence (%)** and **Risk Score (`0–30` Low, `31–60` Medium, `61–100` High)**.
 - Built-in **Heuristic Fallback** if the ML artifact is unavailable.
@@ -30,16 +30,16 @@
 4. **Privacy & Security Controls:** Zero raw private text storage, history logging toggle, single/bulk history deletion, rate limiting (`429`), and CSP headers.
 
 ## Slide 6: System Architecture
-- User → Responsive Dark-Navy Frontend (`EN/HI/TE`) → FastAPI Backend (`Rate Limiter`, `64 KB / 2 MB` Limits, `CSP`) → Validation & Sanitization → Hybrid Detection Engine (`ML Classifier` + `Email/SMS/URL/QR` + `Optional Threat Intel API`) → Risk Scoring (`0–100`) → Privacy-Safe SQLite & Security Reports (`Optional Microsoft Blueprints`).
+- User → Responsive Dark-Navy Frontend (`EN/HI/TE`) → FastAPI Backend (`Rate Limiter`, `64 KB / 5 MB` Limits, `CSP`) → Validation & Sanitization → Hybrid Detection Engine (`ML Classifier` + `Email/SMS/URL/QR` + `Optional Threat Intel API`) → Risk Scoring (`0–100`) → Privacy-Safe SQLite & Security Reports (`Optional Microsoft Blueprints`).
 
 ## Slide 7: Technologies Used
 - **Backend & API:** Python 3.14, FastAPI, Uvicorn, Pydantic, `httpx`
 - **ML & Vision:** `scikit-learn` (Calibrated Logistic Regression), `joblib`, `numpy`, `scipy`, `opencv-python`, `Pillow`, `qrcode`
 - **Frontend:** HTML5, CSS3 (Dark Navy & Fluent Blue), Vanilla JS + Canvas Charts + SVG Gauge
-- **Storage & Tests:** SQLite (`sqlite3`), `unittest` + `TestClient` (32 automated functional, ML, QR, and security tests)
+- **Storage & Tests:** SQLite (`sqlite3`), `unittest` + `TestClient` (41 automated functional, ML, QR, and security tests)
 
 ## Slide 8: Live Demonstration
-1. **Overview Dashboard:** Real SQLite KPIs (`Total Scans`, `Phishing Detected`, `Legitimate Messages`, `High-Risk URLs`, `Medium/Low`) and interactive charts.
+1. **Overview Dashboard:** Real SQLite KPIs (`Total Scans`, `Phishing Detected`, `Legitimate Messages`, `High-Risk Threats`, `Medium-Risk Threats`, `Low-Risk Threats`) and interactive charts.
 2. **Legitimate vs. Phishing Email:** Show `Low Risk` vs `High Risk`, ML prediction + confidence, keyword highlighting, and defanged URLs.
 3. **SMS KYC/OTP Scam & Legitimate Bank OTP:** Show smishing detection vs false-positive resistance on `"Do NOT share this OTP"`.
 4. **QR Code Scanner:** Upload `static/demo_qr_phish.png` → inspect decoded defanged link safely without opening.
@@ -52,4 +52,4 @@
 ## Slide 10: Future Scope, Limitations & Conclusion
 - **Future Scope:** Browser extension, mobile apps, live Outlook add-in, larger multilingual transformer datasets, and organization-wide SOC analytics.
 - **Honest Limitations:** Compact benchmark dataset (`156` train / `52` test), potential false negatives on novel zero-day lures (`84.6%` standalone ML recall), and external API/Microsoft tenant dependencies.
-- **Conclusion:** SafeLink AI empowers users across languages to inspect emails, SMS, URLs, and QR codes safely before clicking.
+- **Conclusion:** SafeLink empowers users across languages to inspect emails, SMS, URLs, and QR codes safely before clicking.

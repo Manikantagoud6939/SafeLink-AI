@@ -1,100 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SafeLink AI — AI/ML Phishing, URL &amp; QR Threat Detection</title>
+  <meta name="theme-color" content="#080D1B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>SafeLink AI — Your Digital World. Protected by AI.</title>
   <link rel="icon" type="image/svg+xml" href="/static/safelink-logo.svg" />
-  <link rel="stylesheet" href="/frontend/style.css" />
+  <link rel="stylesheet" href="/frontend/style.css?v=8.1.0" />
+  <link rel="stylesheet" href="/frontend/nextlevel.css?v=8.1.0" />
 </head>
 <body>
-  <div class="app-shell">
+  <div id="boot-loader" class="boot-loader" aria-hidden="true">
+    <img src="/static/safelink-logo.svg" alt="" class="boot-shield" />
+    <div class="boot-title">SafeLink AI</div>
+    <div class="boot-sub">Initializing cybersecurity command center...</div>
+  </div>
+  <canvas id="cyber-network-canvas" class="cyber-network-canvas" aria-hidden="true"></canvas>
+  <div class="app-shell" id="app-shell">
     <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-    <!-- Sidebar Navigation (11 Sections) -->
+    <!-- Collapsible Cybersecurity Sidebar (22 Views across 3 Groups) -->
     <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
       <div class="brand-header">
         <img src="/static/safelink-logo.svg" alt="SafeLink AI Shield Logo" class="brand-logo" />
         <div class="brand-text">
           <span class="brand-title">SafeLink AI</span>
-          <span class="brand-subtitle" data-i18n="app_subtitle">AI/ML Cyber Threat Defense</span>
+          <span class="brand-subtitle" data-i18n="app_subtitle">Your Digital World. Protected by AI.</span>
         </div>
+        <button id="collapse-sidebar-btn" class="icon-btn desktop-only" type="button" title="Collapse navigation" aria-label="Collapse navigation sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
         <button id="close-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" />
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="sidebar-section-label" data-i18n="nav_group_core">Scanners &amp; Operations</div>
+      <div class="sidebar-section-label" data-i18n="nav_group_core">Core Command Center</div>
       <nav class="nav-list">
-        <button class="nav-item active" data-view="overview" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-          <span data-i18n="nav_overview">Overview</span>
+        <button class="nav-item active" data-view="overview" type="button" title="Overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          <span class="nav-label" data-i18n="nav_overview">Overview</span>
         </button>
 
-        <button class="nav-item" data-view="email" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span data-i18n="nav_email">Email Scanner</span>
+        <button class="nav-item" data-view="email" type="button" title="Email Scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          <span class="nav-label" data-i18n="nav_email">Email Scanner</span>
         </button>
 
-        <button class="nav-item" data-view="sms" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-linejoin="round"/><path d="M8 9h8M8 13h5" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_sms">SMS Scanner</span>
+        <button class="nav-item" data-view="sms" type="button" title="SMS Scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8"/><path d="M8 14h4"/></svg>
+          <span class="nav-label" data-i18n="nav_sms">SMS Scanner</span>
         </button>
 
-        <button class="nav-item" data-view="url" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_url">URL Scanner</span>
+        <button class="nav-item" data-view="url" type="button" title="URL Scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span class="nav-label" data-i18n="nav_url">URL Scanner</span>
         </button>
 
-        <button class="nav-item" data-view="qr" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h2" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_qr">QR Scanner</span>
+        <button class="nav-item" data-view="qr" type="button" title="QR Scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+          <span class="nav-label" data-i18n="nav_qr">QR Scanner</span>
+        </button>
+
+        <button class="nav-item" data-view="screenshot" type="button" title="Screenshot Scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          <span class="nav-label" data-i18n="nav_screenshot">Screenshot Scanner</span>
+        </button>
+
+        <button class="nav-item" data-view="call" type="button" title="Scam Call Analyzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span class="nav-label" data-i18n="nav_call">Scam Call Analyzer</span>
+        </button>
+
+        <button class="nav-item" data-view="domain" type="button" title="Domain Intelligence">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span class="nav-label" data-i18n="nav_domain">Domain Intelligence</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics" type="button" title="Threat Intelligence">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span class="nav-label" data-i18n="nav_analytics">Threat Intelligence</span>
+        </button>
+
+        <button class="nav-item" data-view="reports" type="button" title="Security Reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+          <span class="nav-label" data-i18n="nav_reports">Security Reports</span>
+        </button>
+
+        <button class="nav-item" data-view="history" type="button" title="Scan History">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="nav-label" data-i18n="nav_history">Scan History</span>
+        </button>
+
+        <button class="nav-item" data-view="settings" type="button" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09c-.658.003-1.25.396-1.51 1z"/></svg>
+          <span class="nav-label" data-i18n="nav_settings">Settings</span>
         </button>
       </nav>
 
-      <div class="sidebar-section-label" data-i18n="nav_group_intel">Analytics &amp; Governance</div>
+      <div class="sidebar-section-label" data-i18n="nav_group_labs">Intelligence &amp; Learning</div>
       <nav class="nav-list">
-        <button class="nav-item" data-view="history" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span data-i18n="nav_history">Scan History</span>
+        <button class="nav-item" data-view="threat-map" type="button" title="Global Threat Map (Simulated)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span class="nav-label" data-i18n="nav_threat_map">Global Threat Map</span>
         </button>
 
-        <button class="nav-item" data-view="analytics" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_analytics">Threat Analytics</span>
+        <button class="nav-item" data-view="investigation" type="button" title="Investigation Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="nav-label" data-i18n="nav_investigation">Investigation Center</span>
         </button>
 
-        <button class="nav-item" data-view="reports" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_reports">Security Reports</span>
+        <button class="nav-item" data-view="safety-center" type="button" title="Digital Safety Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="nav-label" data-i18n="nav_safety_center">Digital Safety Center</span>
         </button>
 
-        <button class="nav-item" data-view="language" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_language">Language Settings</span>
+        <button class="nav-item" data-view="training" type="button" title="Awareness Training">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span class="nav-label" data-i18n="nav_training">Awareness Training</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label" data-i18n="nav_group_intel">Advanced &amp; Governance</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-view="email-auth" type="button" title="Email Authentication">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span class="nav-label" data-i18n="nav_email_auth">Email Authentication</span>
         </button>
 
-        <button class="nav-item" data-view="privacy" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_privacy">Privacy Settings</span>
+        <button class="nav-item" data-view="upi" type="button" title="UPI Scam Detection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <span class="nav-label" data-i18n="nav_upi">UPI Scam Detection</span>
         </button>
 
-        <button class="nav-item" data-view="about" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01" stroke-linecap="round"/></svg>
-          <span data-i18n="nav_about">About SafeLink AI</span>
+        <button class="nav-item" data-view="job-lottery" type="button" title="Job &amp; Lottery Scams">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span class="nav-label" data-i18n="nav_job_lottery">Job &amp; Lottery Scams</span>
+        </button>
+
+        <button class="nav-item" data-view="feedback" type="button" title="Feedback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span class="nav-label" data-i18n="nav_feedback">Feedback</span>
+        </button>
+
+        <button class="nav-item" data-view="admin" type="button" title="Admin Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="nav-label" data-i18n="nav_admin">Admin Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="help" type="button" title="Help &amp; Support">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+          <span class="nav-label" data-i18n="nav_help">Help &amp; Support</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
         <div class="status-pill" id="api-status-pill">
           <span class="status-dot" id="api-status-dot"></span>
-          <span id="api-status-text">Checking engine...</span>
+          <span class="status-label" id="api-status-text">Checking engine...</span>
         </div>
         <div class="engine-note" id="sidebar-engine-note">
           <strong>Engine:</strong> Hybrid ML + Heuristic<br />
-          <span>No auto-execution &bull; Local SQLite</span>
+          <span>Zero auto-execution &bull; Local SQLite</span>
         </div>
       </div>
     </aside>
@@ -106,18 +175,65 @@
           <button id="open-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/></svg>
           </button>
-          <div>
-            <h1 id="page-title" class="page-title">Security Operations Overview</h1>
-            <p id="page-subtitle" class="page-subtitle">Real-time telemetry across Email, SMS, URL, and QR threat scanners</p>
+          <div class="topbar-heading-group">
+            <h1 id="page-title" class="page-title">Security Operations Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Real-time telemetry across URL, Email, SMS, and QR scanners</p>
           </div>
         </div>
+
         <div class="topbar-actions">
+          <form id="global-search-form" class="topbar-search" role="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35" stroke-linecap="round"/></svg>
+            <input id="global-search-input" type="search" maxlength="100" data-i18n-placeholder="search_placeholder" placeholder="Search scans, IDs..." aria-label="Search scan history" />
+          </form>
+
           <select id="topbar-lang-select" class="lang-select-compact" aria-label="Select interface language">
             <option value="en">English</option>
             <option value="hi">हिन्दी (Hindi)</option>
             <option value="te">తెలుగు (Telugu)</option>
           </select>
-          <span class="badge badge-info">ML + Heuristic Active</span>
+
+          <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle Dark / Light Theme" aria-label="Toggle Dark or Light Theme">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke-linecap="round"/></svg>
+            <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" hidden><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-linejoin="round"/></svg>
+          </button>
+
+          <div class="popover-anchor">
+            <button id="notif-bell-btn" class="icon-btn bell-btn" type="button" title="Notification Center" aria-label="Open Notification Center">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="notif-count-badge" class="notif-badge" hidden>0</span>
+            </button>
+            <div id="notif-popover" class="popover-card" hidden>
+              <div class="popover-head">
+                <strong data-i18n="notif_title">Security Notifications</strong>
+                <button id="notif-clear-btn" class="btn-link" type="button" data-i18n="btn_clear">Clear</button>
+              </div>
+              <div id="notif-list" class="popover-list"></div>
+            </div>
+          </div>
+
+          <div class="popover-anchor">
+            <button id="profile-btn" class="profile-chip" type="button" aria-label="Open Analyst Profile">
+              <span class="avatar-circle">SA</span>
+              <span class="profile-meta-label">Analyst</span>
+            </button>
+            <div id="profile-popover" class="popover-card profile-popover" hidden>
+              <div class="popover-head">
+                <strong>SafeLink Analyst Session</strong>
+                <span class="badge badge-info">Privacy-First</span>
+              </div>
+              <div class="profile-details">
+                <p><strong>Mode:</strong> Local Privacy Workspace (Zero Credential Capture)</p>
+                <p><strong>Database:</strong> Anonymized SQLite Telemetry</p>
+                <p id="profile-auth-state"><strong>API Auth:</strong> Open Local Demo</p>
+              </div>
+              <div class="profile-actions">
+                <button class="btn btn-ghost btn-sm" data-jump="settings" type="button" data-i18n="nav_settings">Security Settings</button>
+                <button class="btn btn-ghost btn-sm" id="profile-pdf-btn" type="button" data-i18n="btn_export_pdf">Export PDF</button>
+              </div>
+            </div>
+          </div>
+
           <button id="quick-scan-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_new_scan">+ New Scan</button>
         </div>
       </header>
@@ -125,47 +241,70 @@
       <div class="prototype-banner" role="note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01" stroke-linecap="round"/></svg>
         <span data-i18n="banner_notice">
-          ML + Heuristic Transparency: SafeLink AI combines a calibrated scikit-learn classifier with lexical URL and rule-based inspection. Model Confidence is the classifier probability; Risk Score (0-100) reflects combined threat severity.
+          ML + Heuristic Transparency: SafeLink combines a calibrated scikit-learn classifier with lexical URL and rule-based inspection. Model Confidence is the classifier probability; Risk Score (0-100) reflects combined threat severity.
         </span>
       </div>
 
       <main class="content-container">
-        <!-- 1. OVERVIEW -->
+        <!-- 1. MAIN DASHBOARD -->
         <section id="view-overview" class="view active">
-          <div class="kpi-grid kpi-grid-6">
+          <div class="hero-welcome-card">
+            <div class="hero-welcome-copy">
+              <div class="hero-eyebrow"><span class="pulse-dot"></span> <span id="hero-engine-badge">AI/ML + Heuristic Defense Online</span></div>
+              <span class="hero-tagline" data-i18n="hero_tagline">SafeLink AI &bull; Your Digital World. Protected by AI.</span>
+              <h2 class="hero-title" data-i18n="hero_welcome">Stay Ahead of Every Digital Threat</h2>
+              <p class="hero-subtitle" data-i18n="hero_subtitle">Intelligent AI-powered protection against phishing, scams and malicious links.</p>
+              <div class="hero-quick-actions">
+                <button class="btn btn-hero-cta" data-jump="url" type="button" data-i18n="btn_start_scan">Start Security Scan</button>
+                <button class="btn btn-ghost btn-sm" data-jump="email" type="button" data-i18n="btn_quick_email">Scan Email</button>
+                <button class="btn btn-ghost btn-sm" data-jump="sms" type="button" data-i18n="btn_quick_sms">Scan SMS</button>
+                <button class="btn btn-ghost btn-sm" data-jump="qr" type="button" data-i18n="btn_quick_qr">Scan QR</button>
+              </div>
+            </div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="cyber-radar">
+                <div class="radar-sweep"></div>
+                <img src="/static/safelink-logo.svg" alt="" class="radar-shield-icon" />
+              </div>
+            </div>
+          </div>
+
+          <div id="sys-status-bar" class="sys-status-bar mb-18" role="status" aria-live="polite">
+            <span class="sys-status-item"><span class="status-dot" id="sys-dot-api"></span><strong data-i18n="sys_status_system">System Status:</strong> <span id="sys-posture-text">Checking...</span></span>
+            <span class="sys-status-item"><strong data-i18n="sys_status_ai">AI Engine:</strong> <span id="sys-ai-text">Initializing...</span></span>
+            <span class="sys-status-item"><strong data-i18n="sys_status_intel">Threat Intel:</strong> <span id="sys-intel-text">Offline Lexical Mode</span></span>
+            <span class="sys-status-item"><strong data-i18n="sys_status_privacy">Privacy:</strong> <span id="sys-privacy-text">No Raw Content Stored</span></span>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4">
             <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_total">Total Scans</span></div>
-              <div class="kpi-value" id="kpi-total">0</div>
-              <div class="kpi-meta">Real SQLite telemetry</div>
+              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_urls_scanned">Total URLs Scanned</span></div>
+              <div class="kpi-value" id="kpi-urls-scanned">0</div>
+              <div class="kpi-meta" id="kpi-total-meta">All-channel telemetry: 0 scans</div>
             </article>
             <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_phishing">Phishing Detected</span></div>
+              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_phishing">Threats Detected</span></div>
               <div class="kpi-value text-danger" id="kpi-phishing">0</div>
-              <div class="kpi-meta">High Risk or ML Phishing</div>
+              <div class="kpi-meta" id="kpi-high-meta">High: 0 &bull; Critical: 0</div>
             </article>
             <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_legitimate">Legitimate Messages</span></div>
-              <div class="kpi-value text-success" id="kpi-legit">0</div>
-              <div class="kpi-meta">Verified Low Risk (0-30)</div>
+              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_safe_urls">Safe URLs Identified</span></div>
+              <div class="kpi-value text-success" id="kpi-safe-urls">0</div>
+              <div class="kpi-meta">Trusted allowlist &amp; verified low-risk</div>
             </article>
             <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_high_urls">High-Risk URLs</span></div>
-              <div class="kpi-value text-danger" id="kpi-high-urls">0</div>
-              <div class="kpi-meta">URL / QR / Link threats</div>
-            </article>
-            <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_medium">Medium-Risk (31-60)</span></div>
-              <div class="kpi-value text-warning" id="kpi-medium">0</div>
-              <div class="kpi-meta">Requires verification</div>
-            </article>
-            <article class="card kpi-card">
-              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_low">Low-Risk (0-30)</span></div>
-              <div class="kpi-value text-success" id="kpi-low">0</div>
-              <div class="kpi-meta">Minimal indicators</div>
+              <div class="kpi-header"><span class="kpi-label" data-i18n="kpi_high_msgs">High-Risk Messages</span></div>
+              <div class="kpi-value text-warning" id="kpi-high-msgs">0</div>
+              <div class="kpi-meta" id="kpi-suspicious-meta">Medium Risk (31-60): 0</div>
             </article>
           </div>
 
           <div class="quick-launch-grid quick-launch-4">
+            <article class="card launch-card" data-jump="url">
+              <div class="launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
+              <div><h3 data-i18n="nav_url">URL Scanner</h3><p>Lexical, Punycode &amp; domain audit</p></div>
+              <span class="launch-arrow">&rarr;</span>
+            </article>
             <article class="card launch-card" data-jump="email">
               <div class="launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
               <div><h3 data-i18n="nav_email">Email Scanner</h3><p>ML + sender &amp; keyword check</p></div>
@@ -173,62 +312,142 @@
             </article>
             <article class="card launch-card" data-jump="sms">
               <div class="launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
-              <div><h3 data-i18n="nav_sms">SMS Scanner</h3><p>OTP, KYC &amp; parcel scam check</p></div>
-              <span class="launch-arrow">&rarr;</span>
-            </article>
-            <article class="card launch-card" data-jump="url">
-              <div class="launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
-              <div><h3 data-i18n="nav_url">URL Scanner</h3><p>Offline domain &amp; shortener audit</p></div>
+              <div><h3 data-i18n="nav_sms">SMS Scanner</h3><p>OTP, KYC &amp; financial scam check</p></div>
               <span class="launch-arrow">&rarr;</span>
             </article>
             <article class="card launch-card" data-jump="qr">
               <div class="launch-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/></svg></div>
-              <div><h3 data-i18n="nav_qr">QR Scanner</h3><p>Decode QR &amp; inspect target safely</p></div>
+              <div><h3 data-i18n="nav_qr">QR Scanner</h3><p>Upload or camera QR decode</p></div>
               <span class="launch-arrow">&rarr;</span>
             </article>
           </div>
 
+          <article class="card mb-18 chart-card">
+            <div class="card-header">
+              <div><h2 data-i18n="chart_activity_title">Threat Detection Activity</h2><p class="card-subtitle">Daily scans vs. detected threats observed from SQLite telemetry (hover points for details)</p></div>
+              <div class="chart-inline-actions">
+                <span class="badge badge-info" id="avg-score-badge">Avg Score: 0</span>
+                <button id="refresh-dashboard-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_refresh">Refresh</button>
+              </div>
+            </div>
+            <div class="bar-chart-wrap chart-interactive-wrap">
+              <canvas id="activity-line-chart" width="880" height="210"></canvas>
+              <div id="activity-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+          </article>
+
           <div class="charts-grid">
             <article class="card chart-card">
               <div class="card-header">
-                <div><h2>Risk Distribution</h2><p class="card-subtitle">Low (0-30), Medium (31-60), High (61-100)</p></div>
-                <span class="badge badge-neutral" id="avg-score-badge">Avg Score: 0</span>
+                <div><h2 data-i18n="chart_dist_title">Safe vs. Malicious Distribution</h2><p class="card-subtitle">Low/Safe/Unverified (0-30), Suspicious (31-60), High/Critical (61-100)</p></div>
               </div>
               <div class="chart-body donut-layout">
-                <div class="chart-canvas-wrap"><canvas id="risk-donut-chart" width="220" height="220"></canvas></div>
+                <div class="chart-canvas-wrap chart-interactive-wrap">
+                  <canvas id="risk-donut-chart" width="220" height="220"></canvas>
+                  <div id="donut-tooltip" class="chart-tooltip" hidden></div>
+                </div>
                 <div id="donut-legend" class="chart-legend"></div>
               </div>
             </article>
 
             <article class="card chart-card">
               <div class="card-header">
-                <div><h2>Scans by Channel</h2><p class="card-subtitle">Email, SMS, URL, and QR distributions</p></div>
-                <button id="refresh-dashboard-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_refresh">Refresh</button>
+                <div><h2 data-i18n="chart_categories_title">Threat Category Breakdown</h2><p class="card-subtitle">Top threat indicators observed from stored SQLite telemetry</p></div>
               </div>
-              <div class="chart-body"><div class="bar-chart-wrap"><canvas id="channel-bar-chart" width="460" height="220"></canvas></div></div>
+              <div class="chart-body">
+                <div class="bar-chart-wrap chart-interactive-wrap">
+                  <canvas id="dashboard-category-chart" width="460" height="220"></canvas>
+                  <div id="dash-cat-tooltip" class="chart-tooltip" hidden></div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="charts-grid mb-18">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div><h2 data-i18n="chart_channel_title">Scans by Channel</h2><p class="card-subtitle">URL, Email, SMS, and QR telemetry distribution</p></div>
+              </div>
+              <div class="chart-body">
+                <div class="bar-chart-wrap chart-interactive-wrap">
+                  <canvas id="channel-bar-chart" width="460" height="220"></canvas>
+                  <div id="channel-tooltip" class="chart-tooltip" hidden></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="latest_alerts_title">Latest Security Alerts</h2><p class="card-subtitle">Most recent Suspicious, High, and Critical risk detections</p></div>
+              </div>
+              <div id="dashboard-alerts-list" class="alert-feed-list"></div>
             </article>
           </div>
 
           <article class="card">
-            <div class="card-header">
-              <div><h2>Recent Threat Activity</h2><p class="card-subtitle">Latest non-sensitive scan summaries</p></div>
-              <button class="btn btn-ghost btn-sm" data-jump="history" type="button" data-i18n="nav_history">Scan History</button>
+            <div class="card-header history-header">
+              <div><h2 data-i18n="recent_scans_title">Recent Scan History</h2><p class="card-subtitle">Latest non-sensitive scan summaries stored in SQLite</p></div>
+              <div class="filter-group">
+                <button id="dashboard-pdf-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_export_pdf">Export PDF</button>
+                <button class="btn btn-ghost btn-sm" data-jump="history" type="button" data-i18n="nav_history">Scan History</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>Time (UTC)</th><th>Channel</th><th>Score</th><th>Category</th><th>Summary</th></tr></thead>
+                <thead><tr><th>Time (UTC)</th><th>Channel</th><th>Score</th><th>Classification</th><th>Summary</th></tr></thead>
                 <tbody id="dashboard-recent-tbody"><tr><td colspan="5" class="empty-cell">No scans recorded yet.</td></tr></tbody>
               </table>
             </div>
           </article>
         </section>
 
-        <!-- 2. EMAIL SCANNER -->
+        <!-- 2. URL SCANNER -->
+        <section id="view-url" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_url">URL Threat Scanner</h2><p class="card-subtitle" data-i18n="sub_url"></p></div>
+                <span class="scan-status-pill" id="url-scan-status">Ready for zero-execution inspection</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Zero-Execution Safety:</strong> Submitted URLs are never opened or fetched. HTTPS encryption alone does not verify domain legitimacy.</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Live Demo Presets:</span>
+                <button class="btn btn-chip" data-preset="url-phish" type="button">Suspicious URL</button>
+                <button class="btn btn-chip" data-preset="url-ip" type="button">IP-Based URL</button>
+                <button class="btn btn-chip" data-preset="url-short" type="button">Shortened URL</button>
+                <button class="btn btn-chip" data-preset="url-safe" type="button">Legitimate URL</button>
+              </div>
+              <form id="url-form" novalidate>
+                <div class="form-group">
+                  <div class="label-row">
+                    <label for="url-input">Target URL to Inspect <span class="required">*</span></label>
+                    <span class="char-counter" id="url-counter">0 / 2,048</span>
+                  </div>
+                  <div class="url-input-group">
+                    <input id="url-input" class="url-input-lg" type="text" maxlength="2048" required placeholder="https://example.com/verify-account" />
+                    <button id="url-paste-btn" class="btn btn-ghost" type="button" data-i18n="btn_paste_url">Paste URL</button>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="url-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_scan_url">Scan URL</span><span class="btn-spinner" hidden></span></button>
+                  <button id="url-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="url-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 3. EMAIL SCANNER -->
         <section id="view-email" class="view">
           <div class="analyzer-layout">
             <article class="card">
               <div class="card-header">
                 <div><h2 data-i18n="title_email">Email Phishing Scanner</h2><p class="card-subtitle" data-i18n="sub_email"></p></div>
+                <span class="scan-status-pill" id="email-scan-status">ML + Heuristic Engine Ready</span>
               </div>
               <div class="preset-bar">
                 <span class="preset-label">Live Demo Presets:</span>
@@ -239,7 +458,7 @@
               <form id="email-form" novalidate>
                 <div class="form-row-2">
                   <div class="form-group">
-                    <label for="email-sender">Sender / Header <span class="optional">(optional)</span></label>
+                    <label for="email-sender">Sender Email / Header <span class="optional">(optional)</span></label>
                     <input id="email-sender" type="text" maxlength="320" placeholder="Microsoft Security <alert@micros0ft-login.xyz>" />
                   </div>
                   <div class="form-group">
@@ -252,7 +471,7 @@
                     <label for="email-content">Email Body <span class="required">*</span></label>
                     <span class="char-counter" id="email-counter">0 / 20,000</span>
                   </div>
-                  <textarea id="email-content" rows="8" maxlength="20000" required placeholder="Paste suspicious email content here... (Do not submit real passwords or card numbers)"></textarea>
+                  <textarea id="email-content" rows="8" maxlength="20000" required placeholder="Paste suspicious email content here... (Never enter real passwords or card numbers)"></textarea>
                 </div>
                 <div class="form-actions">
                   <button id="email-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_analyze_email">Analyze Email</span><span class="btn-spinner" hidden></span></button>
@@ -264,12 +483,13 @@
           </div>
         </section>
 
-        <!-- 3. SMS SCANNER -->
+        <!-- 4. SMS SCANNER -->
         <section id="view-sms" class="view">
           <div class="analyzer-layout">
             <article class="card">
               <div class="card-header">
                 <div><h2 data-i18n="title_sms">SMS / Smishing Scanner</h2><p class="card-subtitle" data-i18n="sub_sms"></p></div>
+                <span class="scan-status-pill" id="sms-scan-status">Smishing Detector Ready</span>
               </div>
               <div class="preset-bar">
                 <span class="preset-label">Live Demo Presets:</span>
@@ -296,68 +516,47 @@
           </div>
         </section>
 
-        <!-- 4. URL SCANNER -->
-        <section id="view-url" class="view">
-          <div class="analyzer-layout">
-            <article class="card">
-              <div class="card-header">
-                <div><h2 data-i18n="title_url">URL Threat Scanner</h2><p class="card-subtitle" data-i18n="sub_url"></p></div>
-              </div>
-              <div class="safety-callout">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span><strong>Zero-Execution Safety:</strong> Submitted URLs are never opened or browsed. HTTPS encryption alone does not prove site legitimacy.</span>
-              </div>
-              <div class="preset-bar">
-                <span class="preset-label">Live Demo Presets:</span>
-                <button class="btn btn-chip" data-preset="url-phish" type="button">Suspicious URL</button>
-                <button class="btn btn-chip" data-preset="url-ip" type="button">IP-Based URL</button>
-                <button class="btn btn-chip" data-preset="url-short" type="button">Shortened URL</button>
-                <button class="btn btn-chip" data-preset="url-safe" type="button">Legitimate URL</button>
-              </div>
-              <form id="url-form" novalidate>
-                <div class="form-group">
-                  <div class="label-row">
-                    <label for="url-input">URL to Inspect <span class="required">*</span></label>
-                    <span class="char-counter" id="url-counter">0 / 2,048</span>
-                  </div>
-                  <input id="url-input" type="text" maxlength="2048" required placeholder="https://example.com/login" />
-                </div>
-                <div class="form-actions">
-                  <button id="url-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_inspect_url">Inspect URL</span><span class="btn-spinner" hidden></span></button>
-                  <button id="url-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
-                </div>
-              </form>
-            </article>
-            <div id="url-inline-result" class="inline-result-slot"></div>
-          </div>
-        </section>
-
         <!-- 5. QR SCANNER -->
         <section id="view-qr" class="view">
           <div class="analyzer-layout">
             <article class="card">
               <div class="card-header">
                 <div><h2 data-i18n="title_qr">QR Code Scam Scanner</h2><p class="card-subtitle" data-i18n="sub_qr"></p></div>
+                <span class="scan-status-pill" id="qr-scan-status">In-Memory OpenCV + Camera Ready</span>
               </div>
               <div class="safety-callout">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <span><strong>Safe QR Decoding:</strong> Images (PNG, JPG, WEBP, BMP, GIF &le; 2 MB) are decoded in memory. Extracted destinations are defanged and never opened automatically.</span>
+                <span><strong>Safe QR Decoding:</strong> Images (&le; 5 MB) and camera captures are decoded locally; extracted destinations are defanged and never opened automatically.</span>
               </div>
               <div class="preset-bar">
                 <span class="preset-label">Live Demo QR Samples:</span>
                 <button id="demo-qr-phish-btn" class="btn btn-chip" type="button">Test Phishing QR Image</button>
                 <button id="demo-qr-safe-btn" class="btn btn-chip" type="button">Test Legitimate QR Image</button>
+                <button id="qr-cam-start-btn" class="btn btn-chip" type="button" data-i18n="btn_start_camera">Start Camera Scan</button>
               </div>
+
+              <div id="qr-camera-panel" class="qr-camera-panel" hidden>
+                <div class="qr-camera-frame">
+                  <video id="qr-camera-video" autoplay playsinline muted></video>
+                  <canvas id="qr-camera-canvas" hidden></canvas>
+                </div>
+                <div class="form-actions mt-10">
+                  <button id="qr-cam-capture-btn" class="btn btn-primary btn-sm" type="button">Capture &amp; Decode Frame</button>
+                  <button id="qr-cam-stop-btn" class="btn btn-ghost btn-sm" type="button">Stop Camera</button>
+                  <span id="qr-cam-status-note" class="optional">Align QR code inside frame</span>
+                </div>
+              </div>
+
               <form id="qr-form" novalidate>
                 <div class="qr-upload-grid">
                   <label class="qr-dropzone" id="qr-dropzone" for="qr-file-input">
-                    <input id="qr-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.gif" hidden />
+                    <input id="qr-file-input" class="sr-only-input" type="file" accept="image/*" />
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 17h4v4h-4z"/></svg>
                     <strong>Click to choose QR image or drag &amp; drop here</strong>
-                    <span id="qr-file-meta">PNG, JPEG, WEBP, BMP, GIF &bull; Max 2 MB</span>
+                    <span id="qr-file-meta">PNG, JPEG, WEBP, BMP, GIF &bull; Max 5 MB</span>
                   </label>
                   <div class="qr-preview-box" id="qr-preview-box" hidden>
-                    <img id="qr-preview-img" alt="Uploaded QR Code Preview" />
+                    <img id="qr-preview-img" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Uploaded QR Code Preview" />
                   </div>
                 </div>
                 <div class="form-actions">
@@ -370,40 +569,98 @@
           </div>
         </section>
 
-        <!-- 6. SCAN HISTORY -->
-        <section id="view-history" class="view">
-          <article class="card">
+        <!-- 6. THREAT ANALYTICS -->
+        <section id="view-analytics" class="view">
+          <article class="card mb-18 chart-card">
             <div class="card-header history-header">
-              <div><h2 data-i18n="title_history">Scan History</h2><p class="card-subtitle" data-i18n="sub_history"></p></div>
+              <div><h2 data-i18n="title_analytics">Threat Trends &amp; Telemetry Analytics</h2><p class="card-subtitle">Real SQLite threat metrics across date windows (no fabricated statistics)</p></div>
               <div class="filter-group">
-                <select id="history-type-filter"><option value="">All Channels</option><option value="email">Email</option><option value="sms">SMS</option><option value="url">URL</option><option value="qr">QR</option></select>
-                <select id="history-risk-filter"><option value="">All Risk Levels</option><option value="High Risk">High Risk (61-100)</option><option value="Medium Risk">Medium Risk (31-60)</option><option value="Low Risk">Low Risk (0-30)</option></select>
-                <button id="refresh-history-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_refresh">Refresh</button>
-                <button id="clear-history-btn" class="btn btn-danger-outline btn-sm" type="button" data-i18n="btn_clear_history">Clear All History</button>
+                <select id="analytics-days-filter" aria-label="Filter analytics date range">
+                  <option value="">All Time</option>
+                  <option value="1">Last 24 Hours</option>
+                  <option value="7">Last 7 Days</option>
+                  <option value="30">Last 30 Days</option>
+                </select>
+                <select id="analytics-cadence-select" aria-label="Select activity granularity">
+                  <option value="daily">Daily Activity</option>
+                  <option value="weekly">Weekly Activity</option>
+                </select>
+                <button id="analytics-pdf-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_export_pdf">Export PDF</button>
               </div>
             </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead><tr><th>ID</th><th>Timestamp (UTC)</th><th>Channel</th><th>Score</th><th>Category</th><th>Indicators</th><th>Summary</th><th>Action</th></tr></thead>
-                <tbody id="history-tbody"><tr><td colspan="8" class="empty-cell">Loading history...</td></tr></tbody>
-              </table>
+            <div class="bar-chart-wrap chart-interactive-wrap">
+              <canvas id="analytics-activity-chart" width="880" height="210"></canvas>
+              <div id="analytics-activity-tooltip" class="chart-tooltip" hidden></div>
+            </div>
+            <div class="source-strip" id="analytics-source-strip">
+              <span class="badge badge-info" id="src-local-badge">Local / Offline Analyses: 0</span>
+              <span class="badge badge-neutral" id="src-live-badge">Live External API Analyses: 0</span>
+              <span class="optional">External API verdicts are clearly separated from offline ML + heuristic scoring.</span>
+            </div>
+            <div class="source-strip" id="analytics-api-availability-strip">
+              <span class="badge badge-neutral" id="avail-ml-badge">ML: Checking...</span>
+              <span class="badge badge-neutral" id="avail-ocr-badge">OCR: Checking...</span>
+              <span class="badge badge-neutral" id="avail-gsb-badge">Safe Browsing: Checking...</span>
+              <span class="badge badge-neutral" id="avail-vt-badge">VirusTotal: Checking...</span>
+              <span class="badge badge-neutral" id="avail-ms-badge">Microsoft: Checking...</span>
             </div>
           </article>
-        </section>
 
-        <!-- 7. THREAT ANALYTICS & ML EVALUATION -->
-        <section id="view-analytics" class="view">
-          <div class="charts-grid">
-            <article class="card">
-              <div class="card-header"><div><h2>Top Triggered Threat Categories</h2><p class="card-subtitle">Observed from actual stored scans</p></div></div>
-              <div class="bar-chart-wrap"><canvas id="category-bar-chart" width="460" height="230"></canvas></div>
+          <div class="charts-grid mb-18">
+            <article class="card chart-card">
+              <div class="card-header"><div><h2>URL Risk Distribution</h2><p class="card-subtitle">URL &amp; QR destination severity split for selected window</p></div></div>
+              <div class="chart-body donut-layout">
+                <div class="chart-canvas-wrap chart-interactive-wrap">
+                  <canvas id="analytics-url-risk-chart" width="220" height="220"></canvas>
+                  <div id="analytics-url-tooltip" class="chart-tooltip" hidden></div>
+                </div>
+                <div id="analytics-url-legend" class="chart-legend"></div>
+              </div>
             </article>
+
+            <article class="card chart-card">
+              <div class="card-header"><div><h2>Email &amp; SMS Threat Statistics</h2><p class="card-subtitle">Message-channel risk distribution for Email &amp; SMS scans</p></div></div>
+              <div class="bar-chart-wrap chart-interactive-wrap">
+                <canvas id="analytics-msg-chart" width="460" height="230"></canvas>
+                <div id="analytics-msg-tooltip" class="chart-tooltip" hidden></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="charts-grid mb-18">
+            <article class="card">
+              <div class="card-header"><div><h2>Top Triggered Threat Categories</h2><p class="card-subtitle">Phishing category distribution from stored scans</p></div></div>
+              <div class="bar-chart-wrap chart-interactive-wrap">
+                <canvas id="category-bar-chart" width="460" height="230"></canvas>
+                <div id="category-tooltip" class="chart-tooltip" hidden></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-header"><div><h2>All Channels Risk Breakdown</h2><p class="card-subtitle">Active severity counts across URL, Domain, Email, Auth, SMS, QR, OCR, Call, UPI &amp; Job/Lottery</p></div></div>
+              <div class="bar-chart-wrap chart-interactive-wrap">
+                <canvas id="analytics-channel-chart" width="460" height="230"></canvas>
+                <div id="analytics-channel-tooltip" class="chart-tooltip" hidden></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="charts-grid mb-18">
             <article class="card">
               <div class="card-header"><div><h2>Held-Out ML Evaluation Metrics</h2><p class="card-subtitle" id="ml-model-name">Calibrated Classifier Benchmark</p></div><span class="badge badge-info" id="ml-status-badge">Model Active</span></div>
               <div id="ml-metrics-grid" class="ml-metrics-grid"></div>
               <div id="confusion-matrix-box" class="cm-box"></div>
             </article>
+            <article class="card">
+              <div class="card-header"><div><h2>Recent Threat Detections</h2><p class="card-subtitle">Latest Suspicious, High, and Critical findings in selected window</p></div></div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Time (UTC)</th><th>Channel</th><th>Score</th><th>Classification</th><th>Summary</th></tr></thead>
+                  <tbody id="analytics-threats-tbody"><tr><td colspan="5" class="empty-cell">No threats recorded in this range.</td></tr></tbody>
+                </table>
+              </div>
+            </article>
           </div>
+
           <article class="card">
             <div class="card-header"><div><h2>Per-Channel Test Set Breakdown</h2><p class="card-subtitle">Evaluated strictly on disjoint test_dataset.csv (zero train/test overlap)</p></div></div>
             <div class="table-wrap">
@@ -415,60 +672,102 @@
           </article>
         </section>
 
-        <!-- 8. SECURITY REPORTS & COMPETITOR ANALYSIS -->
-        <section id="view-reports" class="view">
-          <article class="card mb-18">
-            <div class="card-header">
-              <div><h2 data-i18n="title_reports">Security Reports &amp; Competitor Analysis</h2><p class="card-subtitle">Export anonymized telemetry and review verified capability comparison</p></div>
-              <button id="download-report-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_download_report">Download JSON Report</button>
-            </div>
-            <div id="report-summary-cards" class="ml-metrics-grid"></div>
-          </article>
-
+        <!-- 7. SCAN HISTORY -->
+        <section id="view-history" class="view">
           <article class="card">
-            <div class="card-header"><div><h2>Competitor Comparison Matrix</h2><p class="card-subtitle">Verified feature comparison (SafeLink AI is an educational/hackathon prototype, not an enterprise EDR replacement)</p></div></div>
+            <div class="card-header history-header">
+              <div><h2 data-i18n="title_history">Scan History</h2><p class="card-subtitle" data-i18n="sub_history"></p></div>
+              <div class="filter-group">
+                <input id="history-search-input" class="history-search-box" type="search" maxlength="120" placeholder="Filter by keyword, ID, summary..." aria-label="Filter scan history" />
+                <select id="history-type-filter"><option value="">All Channels</option><option value="url">URL</option><option value="domain">Domain Intel</option><option value="email">Email</option><option value="email_auth">Email Auth</option><option value="sms">SMS</option><option value="qr">QR</option><option value="screenshot">Screenshot OCR</option><option value="call">Call Transcript</option><option value="upi">UPI Payment</option><option value="job_lottery">Job &amp; Lottery</option></select>
+                <select id="history-risk-filter"><option value="">All Risk Levels</option><option value="High Risk">High / Critical (61-100)</option><option value="Medium Risk">Suspicious / Med (31-60)</option><option value="Low Risk">Low / Unverified / Safe (0-30)</option></select>
+                <button id="refresh-history-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_refresh">Refresh</button>
+                <button id="history-pdf-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_export_pdf">Export PDF</button>
+                <button id="clear-history-btn" class="btn btn-danger-outline btn-sm" type="button" data-i18n="btn_clear_history">Clear All History</button>
+              </div>
+            </div>
             <div class="table-wrap">
               <table class="data-table">
-                <thead>
-                  <tr><th>Capability</th><th>SafeLink AI (Prototype)</th><th>Microsoft Defender</th><th>Google Safe Browsing</th><th>VirusTotal</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><strong>Detection Capabilities</strong></td><td>Local scikit-learn ML + lexical rules + optional APIs</td><td>Enterprise XDR, behavioral &amp; cloud AI</td><td>URL/file reputation lists</td><td>70+ AV/URL vendor multi-scanner</td></tr>
-                  <tr><td><strong>URL Analysis</strong></td><td>Offline lexical, IDN/Punycode, shorteners, optional API</td><td>Safe Links time-of-click detonation</td><td>Real-time unsafe URL lookup API</td><td>URL lookup &amp; community verdicts</td></tr>
-                  <tr><td><strong>Email Protection</strong></td><td>Paste/header ML + keyword highlighting</td><td>Native M365 Exchange transport &amp; anti-phish</td><td>Gmail integrated protection (separate)</td><td>EML/attachment hash scanning</td></tr>
-                  <tr><td><strong>QR Code Detection</strong></td><td>Built-in PNG/JPG decode + offline URL scan</td><td>Defender QR phishing protection in M365</td><td>Not a standalone QR scanner</td><td>No native QR image decoder UI</td></tr>
-                  <tr><td><strong>Multilingual Support</strong></td><td>English, Hindi, and Telugu UI &amp; verdicts</td><td>Enterprise global localization</td><td>Global browser localization</td><td>English-primary security UI</td></tr>
-                  <tr><td><strong>Privacy</strong></td><td>Zero raw message storage; history toggle &amp; delete</td><td>Enterprise tenant data governance</td><td>Privacy-preserving hash-prefix lookup</td><td>Uploaded files/URLs shared with community</td></tr>
-                  <tr><td><strong>Integrations</strong></td><td>Modular Graph/Outlook/Defender/Azure blueprints</td><td>Native Microsoft 365 &amp; Sentinel</td><td>Chrome, Android, Public API</td><td>REST API, SIEM/SOAR connectors</td></tr>
-                </tbody>
+                <thead><tr><th>ID</th><th>Timestamp (UTC)</th><th>Channel</th><th>Score</th><th>Classification</th><th>Indicators</th><th>Summary</th><th>Action</th></tr></thead>
+                <tbody id="history-tbody"><tr><td colspan="8" class="empty-cell">Loading history...</td></tr></tbody>
               </table>
             </div>
           </article>
         </section>
 
-        <!-- 9. LANGUAGE SETTINGS -->
-        <section id="view-language" class="view">
+        <!-- 8. REPORTS -->
+        <section id="view-reports" class="view">
+          <article class="card mb-18">
+            <div class="card-header history-header">
+              <div><h2 data-i18n="title_reports">Security Reports &amp; Exports</h2><p class="card-subtitle" data-i18n="sub_reports">Generate exportable PDF executive summaries and machine-readable JSON telemetry from real SQLite scans</p></div>
+              <div class="filter-group">
+                <select id="reports-days-filter" aria-label="Filter report date range">
+                  <option value="">All Time</option>
+                  <option value="1">Last 24 Hours</option>
+                  <option value="7">Last 7 Days</option>
+                  <option value="30">Last 30 Days</option>
+                </select>
+                <button id="download-pdf-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_export_pdf">Export PDF Report</button>
+                <button id="download-report-btn" class="btn btn-ghost btn-sm" type="button" data-i18n="btn_download_report">Download JSON Report</button>
+              </div>
+            </div>
+            <div id="report-summary-cards" class="ml-metrics-grid"></div>
+          </article>
+
           <article class="card">
-            <div class="card-header"><div><h2 data-i18n="title_language">Language Settings</h2><p class="card-subtitle" data-i18n="sub_language"></p></div></div>
-            <div class="lang-cards-grid">
-              <button class="lang-choice-card" data-lang-choice="en" type="button">
-                <strong>English (EN)</strong>
-                <span>Full English dashboard, risk categories, ML explanations, and recommendations.</span>
-              </button>
-              <button class="lang-choice-card" data-lang-choice="hi" type="button">
-                <strong>हिन्दी / Hindi (HI)</strong>
-                <span>डैशबोर्ड लेबल, जोखिम श्रेणियां, सुरक्षा सलाह और त्रुटि संदेश हिंदी में।</span>
-              </button>
-              <button class="lang-choice-card" data-lang-choice="te" type="button">
-                <strong>తెలుగు / Telugu (TE)</strong>
-                <span>డ్యాష్‌బోర్డ్, ప్రమాద వర్గాలు, విశ్లేషణ వివరాలు మరియు భద్రతా సూచనలు తెలుగులో।</span>
-              </button>
+            <div class="card-header"><div><h2>Flagged Findings Included in Report</h2><p class="card-subtitle">Anonymized SQLite summary entries for Suspicious, High, and Critical detections</p></div></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Time (UTC)</th><th>Channel</th><th>Score</th><th>Classification</th><th>Summary</th></tr></thead>
+                <tbody id="reports-threats-tbody"><tr><td colspan="5" class="empty-cell">No flagged findings in the selected reporting window.</td></tr></tbody>
+              </table>
             </div>
           </article>
         </section>
 
-        <!-- 10. PRIVACY SETTINGS -->
-        <section id="view-privacy" class="view">
+        <!-- 9. SECURITY SETTINGS -->
+        <section id="view-settings" class="view">
+          <div class="about-grid mb-18">
+            <article class="card">
+              <div class="card-header"><div><h2 data-i18n="title_language">Language Settings</h2><p class="card-subtitle" data-i18n="sub_language"></p></div></div>
+              <div class="lang-cards-grid">
+                <button class="lang-choice-card" data-lang-choice="en" type="button">
+                  <strong>English (EN)</strong>
+                  <span>Full English dashboard, severities, ML explanations, and guidance.</span>
+                </button>
+                <button class="lang-choice-card" data-lang-choice="hi" type="button">
+                  <strong>हिन्दी / Hindi (HI)</strong>
+                  <span>डैशबोर्ड लेबल, जोखिम श्रेणियां, सुरक्षा सलाह और त्रुटि संदेश हिंदी में।</span>
+                </button>
+                <button class="lang-choice-card" data-lang-choice="te" type="button">
+                  <strong>తెలుగు / Telugu (TE)</strong>
+                  <span>డ్యాష్‌బోర్డ్, ప్రమాద వర్గాలు, విశ్లేషణ వివరాలు మరియు భద్రతా సూచనలు తెలుగులో.</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header"><div><h2 data-i18n="title_appearance">Appearance Theme</h2><p class="card-subtitle">Switch between Dark Navy SOC, Light Enterprise, and High-Contrast accessibility modes</p></div></div>
+              <div class="lang-cards-grid">
+                <button class="lang-choice-card" data-theme-choice="dark" type="button">
+                  <strong>Dark Navy SOC</strong>
+                  <span>Deep navy, electric blue, cyan, and purple command-center styling.</span>
+                </button>
+                <button class="lang-choice-card" data-theme-choice="light" type="button">
+                  <strong>Light Enterprise</strong>
+                  <span>Crisp daylight surface for classrooms and bright presentations.</span>
+                </button>
+                <button class="lang-choice-card" data-theme-choice="high-contrast" type="button">
+                  <strong>High Contrast</strong>
+                  <span>Pure black background with maximum border and text contrast.</span>
+                </button>
+              </div>
+              <div class="mt-10">
+                <button id="open-onboarding-btn" class="btn btn-ghost btn-sm" type="button">Launch First-Time Tour</button>
+              </div>
+            </article>
+          </div>
+
           <div class="about-grid">
             <article class="card">
               <div class="card-header"><div><h2 data-i18n="title_privacy">Privacy &amp; Security Controls</h2><p class="card-subtitle">Zero raw private text is ever saved by default</p></div></div>
@@ -488,43 +787,507 @@
               </div>
             </article>
             <article class="card">
-              <div class="card-header"><div><h2>Active Security Posture</h2><p class="card-subtitle">Live server limits &amp; safeguards</p></div></div>
+              <div class="card-header"><div><h2>Active Security &amp; Auth Posture</h2><p class="card-subtitle">Live server limits &amp; safeguards</p></div></div>
               <div id="privacy-posture-list" class="spec-list"></div>
             </article>
           </div>
         </section>
 
-        <!-- 11. ABOUT SAFELINK AI -->
-        <section id="view-about" class="view">
+        <!-- 11. DOMAIN INTELLIGENCE -->
+        <section id="view-domain" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_domain">Domain Intelligence</h2><p class="card-subtitle" data-i18n="sub_domain"></p></div>
+                <span class="scan-status-pill" id="domain-scan-status">Offline Lexical + Lookalike Engine Ready</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Static Analysis Only:</strong> Detects Levenshtein lookalikes (incl. SBI, HDFC, Paytm, Microsoft), Shannon entropy, shorteners, and embedded redirect query chains without sending HTTP requests or DNS lookups.</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Demo Samples:</span>
+                <button class="btn btn-chip" data-v2-preset="dom-sbi" type="button">SBI Lookalike</button>
+                <button class="btn btn-chip" data-v2-preset="dom-redir" type="button">Redirect Chain</button>
+                <button class="btn btn-chip" data-v2-preset="dom-entropy" type="button">High-Entropy Domain</button>
+                <button class="btn btn-chip" data-v2-preset="dom-safe" type="button">Official Domain</button>
+              </div>
+              <form id="domain-form" novalidate>
+                <div class="form-group">
+                  <label for="domain-input">Domain or URL to Profile <span class="required">*</span></label>
+                  <input id="domain-input" class="url-input-lg" type="text" maxlength="2048" required placeholder="https://onlinesb1-kyc-update.xyz/login" />
+                </div>
+                <div class="form-actions">
+                  <button id="domain-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_analyze_domain">Inspect Domain</span><span class="btn-spinner" hidden></span></button>
+                  <button id="domain-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="domain-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 12. EMAIL AUTHENTICATION (SPF / DKIM / DMARC) -->
+        <section id="view-email-auth" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_email_auth">Email Header &amp; Authentication Audit</h2><p class="card-subtitle" data-i18n="sub_email_auth"></p></div>
+                <span class="scan-status-pill" id="email-auth-status">RFC 5322 Header Parser Ready</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Honesty Guarantee:</strong> Parses SPF, DKIM, DMARC, From, Reply-To, and Return-Path offline. Missing headers are <em>never</em> marked verified or passed.</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Demo Headers:</span>
+                <button class="btn btn-chip" data-v2-preset="hdr-fail" type="button">Spoofed Header (Fail)</button>
+                <button class="btn btn-chip" data-v2-preset="hdr-pass" type="button">Valid M365 Header</button>
+                <button class="btn btn-chip" data-v2-preset="hdr-empty" type="button">Missing Headers</button>
+              </div>
+              <form id="email-auth-form" novalidate>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="hdr-sender-input">From Address Override <span class="optional">(optional)</span></label>
+                    <input id="hdr-sender-input" type="text" maxlength="320" placeholder="Support &lt;alerts@microsoft.com&gt;" />
+                  </div>
+                  <div class="form-group">
+                    <label for="hdr-reply-input">Reply-To Override <span class="optional">(optional)</span></label>
+                    <input id="hdr-reply-input" type="text" maxlength="320" placeholder="collect@suspicious-mail.xyz" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="hdr-raw-input">Raw Email Headers (RFC 5322) <span class="optional">(paste full header block)</span></label>
+                  <textarea id="hdr-raw-input" rows="8" maxlength="20000" placeholder="From: ...&#10;Reply-To: ...&#10;Authentication-Results: spf=fail; dkim=none; dmarc=fail"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button id="email-auth-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_audit_headers">Verify Headers</span><span class="btn-spinner" hidden></span></button>
+                  <button id="email-auth-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="email-auth-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 13. SCREENSHOT OCR SCAM DETECTOR -->
+        <section id="view-screenshot" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_screenshot">Screenshot Scam Detection (Local OCR)</h2><p class="card-subtitle" data-i18n="sub_screenshot"></p></div>
+                <span class="scan-status-pill" id="screenshot-status">Local OCR Engine Ready</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Private Offline OCR:</strong> Upload PNG, JPG, or JPEG (&le; 5 MB). Text is extracted locally (no cloud upload), temp files are deleted immediately, and extracted links are never opened.</span>
+              </div>
+              <form id="screenshot-form" novalidate>
+                <div class="qr-upload-grid">
+                  <label class="qr-dropzone" id="screenshot-dropzone" for="screenshot-file-input">
+                    <input id="screenshot-file-input" class="sr-only-input" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                    <strong>Choose PNG / JPG / JPEG screenshot or drag &amp; drop</strong>
+                    <span id="screenshot-file-meta">PNG, JPG, JPEG only &bull; Max 5 MB</span>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button id="screenshot-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_scan_screenshot">Extract Text &amp; Analyze</span><span class="btn-spinner" hidden></span></button>
+                  <button id="screenshot-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="screenshot-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 14. SCAM CALL TRANSCRIPT ANALYZER -->
+        <section id="view-call" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_call">Scam Call Transcript Analyzer</h2><p class="card-subtitle" data-i18n="sub_call"></p></div>
+                <span class="scan-status-pill" id="call-status">Transcript-Only (EN / HI / TE)</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Not Live Call Interception:</strong> SafeLink analyzes pasted or uploaded <code>.txt</code> transcripts only (&le; 30 KB). It does not listen to or record live phone calls.</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Demo Transcripts:</span>
+                <button class="btn btn-chip" data-v2-preset="call-police" type="button">Digital Arrest (EN)</button>
+                <button class="btn btn-chip" data-v2-preset="call-hi" type="button">Bank OTP Scam (HI)</button>
+                <button class="btn btn-chip" data-v2-preset="call-te" type="button">Bank KYC Scam (TE)</button>
+                <button class="btn btn-chip" data-v2-preset="call-safe" type="button">Normal Delivery Call</button>
+              </div>
+              <form id="call-form" novalidate>
+                <div class="form-group">
+                  <label for="call-transcript-input">Pasted Call Transcript <span class="required">*</span></label>
+                  <textarea id="call-transcript-input" rows="7" maxlength="30000" placeholder="Paste call transcript in English, Hindi, or Telugu..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="call-file-input">Or Upload Plain-Text Transcript (<code>.txt</code> &le; 30 KB)</label>
+                  <input id="call-file-input" type="file" accept=".txt,text/plain" />
+                </div>
+                <div class="form-actions">
+                  <button id="call-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_analyze_call">Analyze Transcript</span><span class="btn-spinner" hidden></span></button>
+                  <button id="call-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="call-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 15. UPI & PAYMENT SCAM DETECTION -->
+        <section id="view-upi" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_upi">UPI &amp; Payment Scam Detection</h2><p class="card-subtitle" data-i18n="sub_upi"></p></div>
+                <span class="scan-status-pill" id="upi-status">Payment Safety Engine Ready</span>
+              </div>
+              <div class="safety-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span><strong>Zero Payment Execution:</strong> SafeLink NEVER initiates, approves, or processes payments. Never enter your real UPI PIN or OTP anywhere to receive money.</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Demo Samples:</span>
+                <button class="btn btn-chip" data-v2-preset="upi-refund" type="button">Fake Refund PIN Trap</button>
+                <button class="btn btn-chip" data-v2-preset="upi-qr" type="button">Suspicious UPI QR URI</button>
+                <button class="btn btn-chip" data-v2-preset="upi-safe" type="button">Normal Merchant Note</button>
+              </div>
+              <form id="upi-form" novalidate>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="upi-id-input">UPI ID / VPA <span class="optional">(optional)</span></label>
+                    <input id="upi-id-input" type="text" maxlength="160" placeholder="instant-refund-help@ybl" />
+                  </div>
+                  <div class="form-group">
+                    <label for="upi-amount-input">Requested Amount <span class="optional">(optional)</span></label>
+                    <input id="upi-amount-input" type="text" maxlength="32" placeholder="15000" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="upi-qr-input">Decoded UPI QR URI <span class="optional">(optional, e.g. upi://pay?...)</span></label>
+                  <input id="upi-qr-input" type="text" maxlength="1024" placeholder="upi://pay?pa=cashback-claim@oksbi&amp;am=12500&amp;tn=PrizeRefund" />
+                </div>
+                <div class="form-group">
+                  <label for="upi-text-input">Payment Message / Lure Text <span class="optional">(optional if UPI ID or URI provided)</span></label>
+                  <textarea id="upi-text-input" rows="4" maxlength="2000" placeholder="Paste suspicious refund, cashback, electricity bill, or collect-request text..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button id="upi-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_analyze_upi">Analyze Payment Request</span><span class="btn-spinner" hidden></span></button>
+                  <button id="upi-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="upi-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 16. FAKE JOB & LOTTERY SCAM DETECTION -->
+        <section id="view-job-lottery" class="view">
+          <div class="analyzer-layout">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_job_lottery">Fake Job &amp; Lottery Scam Detection</h2><p class="card-subtitle" data-i18n="sub_job_lottery"></p></div>
+                <span class="scan-status-pill" id="job-status">Advance-Fee Detector Ready</span>
+              </div>
+              <div class="preset-bar">
+                <span class="preset-label">Demo Samples:</span>
+                <button class="btn btn-chip" data-v2-preset="job-task" type="button">WFH Task Scam</button>
+                <button class="btn btn-chip" data-v2-preset="job-lottery" type="button">Fake Lottery Prize</button>
+                <button class="btn btn-chip" data-v2-preset="job-safe" type="button">Legitimate Interview Invite</button>
+              </div>
+              <form id="job-lottery-form" novalidate>
+                <div class="form-group">
+                  <label for="job-lottery-input">Job Offer, Task, or Prize Message <span class="required">*</span></label>
+                  <textarea id="job-lottery-input" rows="7" maxlength="20000" placeholder="Paste suspicious job offer, registration-fee notice, or lottery/prize message..."></textarea>
+                </div>
+                <div class="form-actions">
+                  <button id="job-lottery-submit-btn" class="btn btn-primary" type="submit"><span class="btn-label" data-i18n="btn_analyze_job">Analyze Offer / Prize</span><span class="btn-spinner" hidden></span></button>
+                  <button id="job-lottery-clear-btn" class="btn btn-ghost" type="button" data-i18n="btn_clear">Clear</button>
+                </div>
+              </form>
+            </article>
+            <div id="job-lottery-inline-result" class="inline-result-slot"></div>
+          </div>
+        </section>
+
+        <!-- 17. USER FEEDBACK -->
+        <section id="view-feedback" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2 data-i18n="title_feedback">User Feedback &amp; False-Positive Reporting</h2><p class="card-subtitle" data-i18n="sub_feedback"></p></div>
+              <span class="badge badge-info">Manual Review Only</span>
+            </div>
+            <div class="safety-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span><strong>Privacy &amp; Safety:</strong> Feedback notes are automatically redacted for OTPs, PINs, emails, phones, and cards before storage. Submissions are queued for manual admin review and <strong>never trigger automatic model retraining</strong>.</span>
+            </div>
+            <form id="feedback-form" novalidate>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="fb-channel-select">Scanner Channel</label>
+                  <select id="fb-channel-select">
+                    <option value="url">URL</option>
+                    <option value="domain">Domain Intelligence</option>
+                    <option value="email">Email</option>
+                    <option value="email_auth">Email Authentication</option>
+                    <option value="sms">SMS</option>
+                    <option value="qr">QR</option>
+                    <option value="screenshot">Screenshot OCR</option>
+                    <option value="call">Call Transcript</option>
+                    <option value="upi">UPI Payment</option>
+                    <option value="job_lottery">Job &amp; Lottery</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="fb-label-select">Your Assessment</label>
+                  <select id="fb-label-select">
+                    <option value="phishing">Actually Phishing / Scam</option>
+                    <option value="legitimate">Actually Legitimate / Safe</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="fb-analysis-id">Scan ID <span class="optional">(optional)</span></label>
+                  <input id="fb-analysis-id" type="text" maxlength="20" placeholder="e.g. 42" />
+                </div>
+                <div class="form-group">
+                  <label for="fb-note-input">Optional Note (redacted before storage)</label>
+                  <input id="fb-note-input" type="text" maxlength="400" placeholder="Briefly explain why this verdict looked inaccurate" />
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input id="fb-consent-check" type="checkbox" checked />
+                <span>I consent to saving my redacted note for manual reviewer audit (no raw messages saved).</span>
+              </label>
+              <div class="form-actions mt-10">
+                <button id="fb-submit-btn" class="btn btn-primary" type="submit">Submit Feedback</button>
+              </div>
+            </form>
+          </article>
+        </section>
+
+        <!-- 18. ADMIN DASHBOARD -->
+        <section id="view-admin" class="view">
+          <article class="card mb-18">
+            <div class="card-header history-header">
+              <div><h2 data-i18n="title_admin">Admin Governance Dashboard</h2><p class="card-subtitle" data-i18n="sub_admin"></p></div>
+              <div class="filter-group">
+                <input id="admin-token-input" class="history-search-box" type="password" placeholder="Admin Token (if configured)" aria-label="Optional Admin Token" />
+                <button id="admin-refresh-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_refresh">Refresh</button>
+              </div>
+            </div>
+            <div class="safety-callout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span id="admin-auth-note">Aggregated statistics only — raw private user messages are never exposed here. Auto-retraining on unverified feedback is disabled.</span>
+            </div>
+            <div id="admin-kpi-grid" class="ml-metrics-grid"></div>
+          </article>
+
+          <div class="charts-grid mb-18">
+            <article class="card">
+              <div class="card-header"><div><h2>Model &amp; Evaluation Posture</h2><p class="card-subtitle">Live artifact metrics from held-out benchmark</p></div></div>
+              <div id="admin-model-box" class="spec-list"></div>
+            </article>
+            <article class="card">
+              <div class="card-header"><div><h2>Service &amp; API Availability</h2><p class="card-subtitle">Configured vs offline components</p></div></div>
+              <div id="admin-services-box" class="spec-list"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header history-header">
+              <div><h2>Feedback Review Queue</h2><p class="card-subtitle">Manually approve or reject anonymized submissions (never triggers auto-retrain)</p></div>
+              <div class="filter-group">
+                <button id="admin-export-fb-csv-btn" class="btn btn-ghost btn-sm" type="button">Export Verified CSV</button>
+                <button id="admin-export-fb-json-btn" class="btn btn-ghost btn-sm" type="button">Export Verified JSON</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>ID</th><th>Time (UTC)</th><th>Channel</th><th>User Label</th><th>Redacted Note</th><th>Status</th><th>Review</th></tr></thead>
+                <tbody id="admin-feedback-tbody"><tr><td colspan="7" class="empty-cell">No feedback submissions yet.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- 19. GLOBAL CYBER THREAT MAP (SIMULATED DEMO DATA) -->
+        <section id="view-threat-map" class="view">
+          <article class="card">
+            <div class="card-header history-header">
+              <div><h2 data-i18n="title_threat_map">Global Cyber Threat Map</h2><p class="card-subtitle" data-i18n="sub_threat_map"></p></div>
+              <div class="filter-group">
+                <select id="map-cat-filter" aria-label="Filter threat category">
+                  <option value="all">All Categories</option>
+                  <option value="Phishing">Phishing</option>
+                  <option value="UPI / Payment">UPI / Payment</option>
+                  <option value="QR Scam">QR Scam</option>
+                  <option value="Malware URL">Malware URL</option>
+                  <option value="Brand Spoof">Brand Spoof</option>
+                </select>
+                <select id="map-region-filter" aria-label="Filter region">
+                  <option value="all">All Regions</option>
+                  <option value="India">India</option>
+                  <option value="North America">North America</option>
+                  <option value="Europe">Europe</option>
+                  <option value="East Asia">East Asia</option>
+                  <option value="Africa">Africa</option>
+                  <option value="South America">South America</option>
+                  <option value="Australia">Australia</option>
+                </select>
+              </div>
+            </div>
+            <div class="threat-map-banner" role="note">
+              <span>SIMULATED DEMONSTRATION DATA — No live global threat feed is connected. Markers illustrate threat categories for hackathon demonstration only.</span>
+            </div>
+            <div class="threat-map-wrap">
+              <svg id="threat-map-svg" class="threat-map-svg" viewBox="0 0 960 420" role="img" aria-label="Simulated global cyber threat map"></svg>
+              <div id="threat-map-popup" class="threat-map-popup" hidden></div>
+            </div>
+            <div class="timeline-bar">
+              <button id="map-play-btn" class="btn btn-primary btn-sm" type="button">Pause Timeline</button>
+              <input id="map-timeline-slider" type="range" min="2" max="12" value="12" aria-label="Threat map timeline hour" />
+              <span id="threat-map-count" class="optional">Simulated markers</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- 20. THREAT INVESTIGATION CENTER + URL ANATOMY + ATTACK TIMELINE -->
+        <section id="view-investigation" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2 data-i18n="title_investigation">Threat Investigation Center</h2><p class="card-subtitle" data-i18n="sub_investigation"></p></div>
+            </div>
+            <div class="form-group">
+              <label for="inv-anatomy-input">Interactive URL Anatomy Visualizer (Zero-Execution Static Inspector)</label>
+              <div class="url-input-group">
+                <input id="inv-anatomy-input" type="text" maxlength="2048" placeholder="http://login.microsoftonline.com.verify-auth.xyz/oauth2?redirect=http://evil.click" />
+                <button id="inv-anatomy-btn" class="btn btn-primary btn-sm" type="button">Inspect Anatomy</button>
+              </div>
+            </div>
+            <div id="inv-anatomy-output"></div>
+          </article>
+          <div id="investigation-content"></div>
+        </section>
+
+        <!-- 21. DIGITAL SAFETY CENTER -->
+        <section id="view-safety-center" class="view">
+          <div class="safety-cards-grid">
+            <article class="card"><h3>Password Safety</h3><p class="card-subtitle">Use unique 12+ character passphrases, turn on MFA/Passkeys, and never reuse banking passwords on other websites.</p></article>
+            <article class="card"><h3>OTP Protection</h3><p class="card-subtitle">Banks and agencies never call asking for OTPs. Only read a one-time code for logins you personally initiated.</p></article>
+            <article class="card"><h3>UPI Payment Safety</h3><p class="card-subtitle">Entering your UPI PIN is ONLY for sending money — never for receiving refunds, cashback, or buyer payments.</p></article>
+            <article class="card"><h3>Fake Website Awareness</h3><p class="card-subtitle">Read domains right-to-left before the first slash. Watch for lookalike digits (0 vs o, 1 vs l) and abused TLDs (.xyz, .top).</p></article>
+            <article class="card"><h3>Social Engineering</h3><p class="card-subtitle">Scammers exploit fear, secrecy, and urgent deadlines ("digital arrest", "power cut tonight"). Verify independently.</p></article>
+            <article class="card"><h3>Safe Browsing</h3><p class="card-subtitle">Keep browser/OS updated, avoid unknown shortened links or tampered QR stickers, and use official typed bookmarks.</p></article>
+          </div>
+          <article class="card">
+            <div class="card-header">
+              <div><h2>Personal Security Checklist (Self-Reported)</h2><p class="card-subtitle">Saved locally in your browser only — never claims verified device or account protection</p></div>
+            </div>
+            <div class="progress-track"><div id="safety-progress-fill" class="progress-fill"></div></div>
+            <p id="safety-progress-text" class="optional mb-18">0 / 8 self-reported items checked</p>
+            <div id="safety-checklist-box" class="spec-list"></div>
+          </article>
+        </section>
+
+        <!-- 22. PHISHING AWARENESS TRAINING -->
+        <section id="view-training" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2 data-i18n="title_training">Phishing Awareness Training</h2><p class="card-subtitle" data-i18n="sub_training"></p></div>
+              <span id="quiz-score-label" class="badge badge-info">Best Score: 0 / 5</span>
+            </div>
+            <div id="quiz-stage" class="spec-item"></div>
+            <div class="mt-10">
+              <strong class="optional">Achievement Badges (Local Progress)</strong>
+              <div id="quiz-badges" class="badge-grid mt-10"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- 10. HELP & SUPPORT -->
+        <section id="view-help" class="view">
+          <div class="charts-grid mb-18">
+            <article class="card">
+              <div class="card-header">
+                <div><h2 data-i18n="title_intel_feeds">Threat Intelligence Feeds &amp; Engine</h2><p class="card-subtitle">Live configuration posture — offline heuristics never fabricate third-party verdicts</p></div>
+                <span class="badge badge-info" id="intel-engine-badge">ML + Offline Lexical</span>
+              </div>
+              <div id="intel-feeds-list" class="spec-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div><h2>Top Learned ML Threat Signals</h2><p class="card-subtitle">Actual calibrated Logistic Regression coefficients from model training</p></div>
+              </div>
+              <div id="intel-signals-grid" class="intel-signals-grid"></div>
+            </article>
+          </div>
+
+          <article class="card mb-18">
+            <div class="card-header"><div><h2>Quick Start Analyst Guide &amp; Safety Practices</h2><p class="card-subtitle">How to interpret SafeLink verdicts safely</p></div></div>
+            <div class="spec-list" id="help-guide-list">
+              <div class="spec-item"><strong>1. Unverified vs. Verified Safe URLs</strong><span>An unknown URL that triggers zero lexical anomalies scores 0–30 and is labeled "Unverified (No Patterns Found)"—never "Safe" solely for lacking known bad keywords. Only trusted allowlisted domains or verified external reputation hits denote verified legitimacy.</span></div>
+              <div class="spec-item"><strong>2. Model Prediction vs. Threat Intelligence</strong><span>Scanner result panels explicitly separate calibrated ML probabilities, local lexical/pattern signals, and optional external Threat Intel API checks (Google Safe Browsing / VirusTotal) so analysts always see the exact source of evidence.</span></div>
+              <div class="spec-item"><strong>3. Zero-Execution &amp; QR Safety</strong><span>Submitted URLs and decoded QR destinations are always defanged (<code>hxxps://</code>) and inspected purely in memory without outbound HTTP fetches or redirects from this server.</span></div>
+            </div>
+          </article>
+
           <article class="card mb-18">
             <div class="card-header"><div><h2>System Architecture Diagram</h2><p class="card-subtitle">End-to-end processing pipeline</p></div></div>
-            <pre class="arch-diagram">User (Browser / Mobile)
+            <pre class="arch-diagram">User Interface (Desktop / Tablet / Mobile • Dark, Light &amp; High-Contrast • 22 Views)
   │
   ▼
-Frontend Dashboard (HTML/CSS/JS • EN/HI/TE • XSS-Safe DOM)
+Frontend Dashboard (HTML5 / CSS3 / Vanilla JS • EN/HI/TE • Zero innerHTML / eval)
   │  HTTPS / REST + Multipart
   ▼
-FastAPI Backend (CORS • CSP • Rate Limiter • 64 KB / 2 MB)
+FastAPI Backend (CORS • CSP • Security Headers • Rate Limiter • 64 KB / 5 MB • Optional API/Admin Tokens)
   │
   ▼
-Input Validation &amp; Sanitization (Null-byte / URL / Pillow QR)
+Input Validation, Sanitization &amp; PII Redaction (Null-byte / URL / Alpha-Safe Image Checks)
   │
   ▼
-Detection Engine
-  ├── Calibrated ML Classifier (TF-IDF + Lexical Features)
-  ├── Email Phishing &amp; Keyword Highlighting Engine
-  ├── SMS / KYC / OTP Smishing Detector
-  ├── Offline Lexical URL Analyzer (Zero Execution)
-  ├── OpenCV QR Code Decoder
-  └── Optional Threat Intel API (Safe Browsing / VirusTotal)
+Unified 10-Channel Detection Engine
+  ├── Calibrated ML Classifier (TF-IDF + Cybersecurity Lexical Features)
+  ├── Email Phishing, Attachment Cues &amp; RFC 5322 SPF/DKIM/DMARC Header Audit
+  ├── SMS / Call Transcript (EN/HI/TE), UPI Payment &amp; Job/Lottery Scam Modules
+  ├── Offline URL &amp; Domain Intelligence (Lookalike, Entropy, Redirect Inspection)
+  ├── OpenCV (+ArUco) QR Decoder &amp; Local Offline Screenshot OCR (Win11 / Tesseract)
+  └── Optional Threat Intel APIs (Google Safe Browsing / VirusTotal)
   │
   ▼
-Risk Scoring Engine (0-30 Low | 31-60 Med | 61-100 High + Conf.)
+Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious | 61-84 High | 85-100 Critical)
   │
-  ├──► Privacy-Safe SQLite Storage (Anonymized Summaries Only)
-  ├──► Optional Microsoft Blueprints (Graph / Defender / Azure)
-  ▼
-Localized Results, Keyword Highlights &amp; Security Reports</pre>
+  ├──► Privacy-Safe SQLite Telemetry, Search &amp; Moderated Feedback Queue
+  ├──► URL Anatomy Visualizer, Attack Timeline &amp; Structured Incident Reports
+  ├──► Native PDF 1.4 (Privacy Opt-In) / JSON Exports &amp; Admin Governance
+  └──► Optional Microsoft Blueprints (Entra ID / Graph / Outlook / Defender / Azure)</pre>
+          </article>
+
+          <article class="card mb-18">
+            <div class="card-header"><div><h2>Platform Capability &amp; Competitor Comparison</h2><p class="card-subtitle">Verified comparison (SafeLink is an educational/hackathon platform, not a commercial XDR suite)</p></div></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Capability</th><th>SafeLink (Prototype)</th><th>Microsoft Defender</th><th>Google Safe Browsing</th><th>VirusTotal</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Detection Capabilities</strong></td><td>Calibrated scikit-learn ML + lexical rules + optional APIs</td><td>Enterprise XDR, behavioral &amp; cloud AI</td><td>URL/file reputation lists</td><td>70+ AV/URL vendor multi-scanner</td></tr>
+                  <tr><td><strong>URL Analysis</strong></td><td>Offline lexical, IDN/Punycode, shorteners, optional API</td><td>Safe Links time-of-click detonation</td><td>Real-time unsafe URL lookup API</td><td>URL lookup &amp; community verdicts</td></tr>
+                  <tr><td><strong>Email Protection</strong></td><td>Paste/header ML + attachment &amp; keyword highlighting</td><td>Native M365 Exchange transport &amp; anti-phish</td><td>Gmail integrated protection (separate)</td><td>EML/attachment hash scanning</td></tr>
+                  <tr><td><strong>QR Code Detection</strong></td><td>Built-in PNG/JPG &amp; Camera QR decode + URL scan</td><td>Defender QR phishing protection in M365</td><td>Not a standalone QR scanner</td><td>No native QR image decoder UI</td></tr>
+                  <tr><td><strong>Multilingual Support</strong></td><td>English, Hindi, and Telugu UI &amp; verdicts</td><td>Enterprise global localization</td><td>Global browser localization</td><td>English-primary security UI</td></tr>
+                  <tr><td><strong>Privacy</strong></td><td>Zero raw message storage; history toggle &amp; delete</td><td>Enterprise tenant data governance</td><td>Privacy-preserving hash-prefix lookup</td><td>Uploaded files/URLs shared with community</td></tr>
+                  <tr><td><strong>Integrations</strong></td><td>Modular Graph/Outlook/Defender/Azure blueprints</td><td>Native Microsoft 365 &amp; Sentinel</td><td>Chrome, Android, Public API</td><td>REST API, SIEM/SOAR connectors</td></tr>
+                </tbody>
+              </table>
+            </div>
           </article>
 
           <div class="about-grid">
@@ -548,8 +1311,96 @@ Localized Results, Keyword Highlights &amp; Security Reports</pre>
     </div>
   </div>
 
+  <!-- Incident Report Modal Drawer -->
+  <div id="incident-modal-backdrop" class="incident-modal-backdrop" hidden>
+    <div class="incident-modal card" role="dialog" aria-modal="true" aria-labelledby="incident-modal-title">
+      <div class="card-header">
+        <div>
+          <h2 id="incident-modal-title">Structured Security Incident Report</h2>
+          <p class="card-subtitle">SafeLink never contacts banks, police, or external agencies automatically.</p>
+        </div>
+        <button id="incident-modal-close" class="icon-btn" type="button" aria-label="Close incident report">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="incident-modal-body" class="spec-list"></div>
+      <div class="form-actions mt-10">
+        <button id="incident-download-pdf-btn" class="btn btn-primary btn-sm" type="button">Download Incident PDF</button>
+        <button id="incident-close-btn" class="btn btn-ghost btn-sm" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog Modal -->
+  <div id="confirm-modal-backdrop" class="incident-modal-backdrop" hidden>
+    <div class="incident-modal modal-card-sm card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <h2 id="confirm-modal-title">Confirm Action</h2>
+      <p id="confirm-modal-body" class="card-subtitle mt-10">Are you sure?</p>
+      <div class="form-actions mt-10">
+        <button id="confirm-ok-btn" class="btn btn-danger-outline btn-sm" type="button">Confirm</button>
+        <button id="confirm-cancel-btn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="onboarding-modal-backdrop" class="incident-modal-backdrop" hidden>
+    <div class="incident-modal card" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <div class="card-header">
+        <div>
+          <h2 id="onboarding-title">Welcome to SafeLink AI</h2>
+          <p class="card-subtitle">Your Digital World. Protected by AI. — Quick tour of what you can do safely:</p>
+        </div>
+        <button id="onboarding-close-btn" class="icon-btn" type="button" aria-label="Close welcome guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="onboarding-steps">
+        <div class="spec-item"><strong>1. Multi-Channel Scanners</strong><span>Inspect Emails, SMS, URLs, QR codes, Screenshots (offline OCR), Call Transcripts, UPI &amp; Job/Lottery scams.</span></div>
+        <div class="spec-item"><strong>2. Zero-Execution Privacy</strong><span>Links are never opened automatically and raw messages are never saved to SQLite by default.</span></div>
+        <div class="spec-item"><strong>3. Investigate &amp; Learn</strong><span>Explore the URL Anatomy Visualizer, Attack Timeline, Threat Map (demo data), Safety Center &amp; Quiz.</span></div>
+        <div class="spec-item"><strong>4. Reports &amp; Governance</strong><span>Download privacy-opt-in PDF reports, draft structured incident reports, and review feedback in Admin.</span></div>
+      </div>
+      <div class="form-actions mt-10">
+        <button id="onboarding-start-btn" class="btn btn-primary btn-sm" type="button">Start URL Scanner</button>
+        <button id="onboarding-skip-btn" class="btn btn-ghost btn-sm" type="button">Explore Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating SafeLink AI Assistant (Transparent Local Rule-Based Engine) -->
+  <button id="ai-assistant-fab" class="ai-assistant-fab" type="button" aria-label="Open SafeLink AI Assistant">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>AI Assistant</span>
+  </button>
+  <div id="ai-assistant-panel" class="ai-assistant-panel" role="dialog" aria-label="SafeLink AI Assistant" hidden>
+    <div class="assistant-head">
+      <div>
+        <strong>SafeLink AI Assistant</strong>
+        <small>Local Rule-Based Guidance (Not an External LLM)</small>
+      </div>
+      <button id="assistant-close-btn" class="icon-btn" type="button" aria-label="Close AI Assistant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
+    <div class="assistant-chips">
+      <button class="btn btn-chip" data-ask-chip="Explain my last scan score" type="button">Last Score</button>
+      <button class="btn btn-chip" data-ask-chip="How do UPI QR scams work?" type="button">UPI / QR</button>
+      <button class="btn btn-chip" data-ask-chip="Why are OTPs dangerous to share?" type="button">OTP Safety</button>
+      <button class="btn btn-chip" data-ask-chip="Explain SPF DKIM DMARC" type="button">Email Auth</button>
+    </div>
+    <form id="assistant-form" class="assistant-form">
+      <input id="assistant-input" type="text" maxlength="240" placeholder="Ask about phishing, scores, UPI..." aria-label="Ask SafeLink AI Assistant" />
+      <button class="btn btn-primary btn-sm" type="submit">Send</button>
+    </form>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
-  <script src="/frontend/i18n.js"></script>
-  <script src="/frontend/script.js"></script>
+  <script src="/frontend/network_bg.js?v=8.1.0"></script>
+  <script src="/frontend/i18n.js?v=8.1.0"></script>
+  <script src="/frontend/script.js?v=8.1.0"></script>
+  <script src="/frontend/v2_modules.js?v=8.1.0"></script>
+  <script src="/frontend/nextlevel.js?v=8.1.0"></script>
 </body>
 </html>
