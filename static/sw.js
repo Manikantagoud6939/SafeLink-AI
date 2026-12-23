@@ -6,7 +6,7 @@
  */
 "use strict";
 
-const CACHE_NAME = "safelink-shell-v9.0.0";
+const CACHE_NAME = "safelink-shell-v12.0.0";
 const OFFLINE_ASSETS = [
   "/static/offline.html",
   "/static/safelink-logo.svg",

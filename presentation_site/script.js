@@ -276,7 +276,7 @@
         const hero = el("div", "intro-shield-stage");
         const orb = el("div", "intro-shield-orb");
         const img = el("img");
-        img.src = "/static/safelink-logo.svg";
+        img.src = "/static/safelink-logo.svg?v=12.0.0";
         img.alt = "SafeLink AI Shield";
         orb.appendChild(img);
         const copy = el("div");

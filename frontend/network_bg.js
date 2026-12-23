@@ -31,7 +31,7 @@
 
       const targetCount = width < 768 ? 16 : 34;
       if (nodes.length !== targetCount) {
-        const colors = ["#00D9FF", "#367BFF", "#8857FF", "#18D99A"];
+        const colors = ["#FFFFFF", "#E5E5E5", "#A3A3A3", "#737373"];
         nodes = [];
         for (let i = 0; i < targetCount; i++) {
           nodes.push({
@@ -79,8 +79,8 @@
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.strokeStyle = isLight
-              ? "rgba(54, 123, 255, " + alpha.toFixed(3) + ")"
-              : "rgba(0, 217, 255, " + alpha.toFixed(3) + ")";
+              ? "rgba(23, 23, 23, " + alpha.toFixed(3) + ")"
+              : "rgba(229, 229, 229, " + alpha.toFixed(3) + ")";
             ctx.lineWidth = 0.85;
             ctx.stroke();
           }

@@ -52,7 +52,7 @@
     const head = el("div", "rp-header");
     const brand = el("div", "rp-brand");
     const logo = document.createElement("img");
-    logo.src = "/static/safelink-logo.svg";
+    logo.src = "/static/safelink-logo.svg?v=12.0.0";
     logo.alt = "SafeLink AI Logo";
     const bCopy = el("div");
     bCopy.appendChild(el("h3", "", "SafeLink AI — Security Analysis Report"));

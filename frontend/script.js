@@ -176,11 +176,11 @@
   }
 
   function riskColor(score, severityTier) {
-    if (severityTier === "Unverified") return "#98A9C8";
-    if (score >= 85) return "#FF496C";
-    if (score >= 61) return "#FF496C";
-    if (score >= 31) return "#FFB547";
-    return "#18D99A";
+    if (severityTier === "Unverified") return "#A3A3A3";
+    if (score >= 85) return "#F87171";
+    if (score >= 61) return "#F87171";
+    if (score >= 31) return "#FACC15";
+    return "#4ADE80";
   }
 
   function getThemeChartPalette() {
@@ -397,7 +397,7 @@
     ringWrap.appendChild(createEl("div", "ai-ring ai-ring-mid"));
     ringWrap.appendChild(createEl("div", "ai-ring ai-ring-inner"));
     const shieldImg = document.createElement("img");
-    shieldImg.src = "/static/safelink-logo.svg";
+    shieldImg.src = "/static/safelink-logo.svg?v=12.0.0";
     shieldImg.alt = "";
     shieldImg.className = "hp-scanner-shield";
     ringWrap.appendChild(shieldImg);
@@ -519,9 +519,9 @@
     if (!lastDashboardData) return;
     activityHitPoints = drawActivityLineChartOn("activity-line-chart", lastDashboardData.activity_series || []);
     donutHitSegments = drawDonutChartOn("risk-donut-chart", "donut-legend", [
-      { label: t("risk_low") + " (0-30)", value: lastDashboardData.low_risk_count ?? 0, color: "#10B981" },
-      { label: t("tier_suspicious") + " (31-60)", value: lastDashboardData.medium_risk_count ?? 0, color: "#F59E0B" },
-      { label: t("tier_high") + " (61-100)", value: lastDashboardData.high_risk_count ?? 0, color: "#EF4444" },
+      { label: t("risk_low") + " (0-30)", value: lastDashboardData.low_risk_count ?? 0, color: "#4ADE80" },
+      { label: t("tier_suspicious") + " (31-60)", value: lastDashboardData.medium_risk_count ?? 0, color: "#FACC15" },
+      { label: t("tier_high") + " (61-100)", value: lastDashboardData.high_risk_count ?? 0, color: "#F87171" },
     ], "Total Scans");
     dashCategoryHits = drawCategoryChartOn("dashboard-category-chart", lastDashboardData.top_categories || []);
     channelHitBars = drawChannelBarChartOn("channel-bar-chart", lastDashboardData.channel_breakdown || {});
@@ -644,11 +644,11 @@
     ctx.font = "600 11px Segoe UI, sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillStyle = "#22D3EE";
+    ctx.fillStyle = "#E5E5E5";
     ctx.fillRect(w - 196, 8, 10, 10);
     ctx.fillStyle = pal.label;
     ctx.fillText("Total Scans", w - 181, 13);
-    ctx.fillStyle = "#EF4444";
+    ctx.fillStyle = "#F87171";
     ctx.fillRect(w - 98, 8, 10, 10);
     ctx.fillStyle = pal.label;
     ctx.fillText("Threats", w - 83, 13);
@@ -677,7 +677,7 @@
       ctx.restore();
 
       const barW = 28;
-      ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+      ctx.fillStyle = "rgba(229, 229, 229, 0.16)";
       ctx.fillRect(p0.x - barW - 4, p0.y, barW, padTop + plotH - p0.y);
       ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
       ctx.fillRect(t0.x + 4, t0.y, barW, padTop + plotH - t0.y);
@@ -688,20 +688,20 @@
       ctx.lineTo(ptsTotal[ptsTotal.length - 1].x, padTop + plotH);
       ctx.lineTo(ptsTotal[0].x, padTop + plotH);
       ctx.closePath();
-      ctx.fillStyle = "rgba(34, 211, 238, 0.14)";
+      ctx.fillStyle = "rgba(229, 229, 229, 0.10)";
       ctx.fill();
 
-      // Line: Total Scans (#22D3EE)
+      // Line: Total Scans (#E5E5E5)
       ctx.beginPath();
       ptsTotal.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = "#22D3EE";
+      ctx.strokeStyle = "#E5E5E5";
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Line: Flagged Threats (#EF4444)
+      // Line: Flagged Threats (#F87171)
       ctx.beginPath();
       ptsThreats.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.strokeStyle = "#EF4444";
+      ctx.strokeStyle = "#F87171";
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
@@ -714,12 +714,12 @@
       const tPt = ptsThreats[idx];
       const xTot = series.length === 1 ? p.x - 18 : p.x;
       const xThr = series.length === 1 ? tPt.x + 18 : tPt.x;
-      ctx.fillStyle = "#22D3EE";
+      ctx.fillStyle = "#E5E5E5";
       ctx.beginPath();
       ctx.arc(xTot, p.y, 4.6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#EF4444";
+      ctx.fillStyle = "#F87171";
       ctx.beginPath();
       ctx.arc(xThr, tPt.y, 4.6, 0, Math.PI * 2);
       ctx.fill();
@@ -727,9 +727,9 @@
       if (series.length === 1) {
         ctx.font = "600 11px Segoe UI, sans-serif";
         ctx.textBaseline = "bottom";
-        ctx.fillStyle = "#22D3EE";
+        ctx.fillStyle = "#E5E5E5";
         ctx.fillText(String(p.data.total || 0), xTot, p.y - 7);
-        ctx.fillStyle = "#EF4444";
+        ctx.fillStyle = "#F87171";
         ctx.fillText(String(p.data.threats || 0), xThr, tPt.y - 7);
         ctx.font = "11px Segoe UI, sans-serif";
         ctx.textBaseline = "top";
@@ -867,9 +867,9 @@
     channels.forEach((ch, idx) => {
       const s = breakdown[ch.key] || { low: 0, medium: 0, high: 0 };
       const segments = [
-        { val: s.low || 0, color: "#10B981" },
-        { val: s.medium || 0, color: "#F59E0B" },
-        { val: s.high || 0, color: "#EF4444" },
+        { val: s.low || 0, color: "#4ADE80" },
+        { val: s.medium || 0, color: "#FACC15" },
+        { val: s.high || 0, color: "#F87171" },
       ];
       const total = segments.reduce((acc, seg) => acc + seg.val, 0);
       const x = padLeft + idx * slotW + (slotW - barW) / 2;
@@ -1113,9 +1113,9 @@
     const urlBucket = bd.url || { low: 0, medium: 0, high: 0 };
     const qrBucket = bd.qr || { low: 0, medium: 0, high: 0 };
     analyticsUrlDonutHits = drawDonutChartOn("analytics-url-risk-chart", "analytics-url-legend", [
-      { label: t("risk_low") + " (0-30)", value: (urlBucket.low || 0) + (qrBucket.low || 0), color: "#10B981" },
-      { label: t("tier_suspicious") + " (31-60)", value: (urlBucket.medium || 0) + (qrBucket.medium || 0), color: "#F59E0B" },
-      { label: t("tier_high") + " (61-100)", value: (urlBucket.high || 0) + (qrBucket.high || 0), color: "#EF4444" },
+      { label: t("risk_low") + " (0-30)", value: (urlBucket.low || 0) + (qrBucket.low || 0), color: "#4ADE80" },
+      { label: t("tier_suspicious") + " (31-60)", value: (urlBucket.medium || 0) + (qrBucket.medium || 0), color: "#FACC15" },
+      { label: t("tier_high") + " (61-100)", value: (urlBucket.high || 0) + (qrBucket.high || 0), color: "#F87171" },
     ], "URL + QR");
 
     analyticsMsgHitBars = drawChannelBarChartOn("analytics-msg-chart", bd, [
@@ -1218,7 +1218,7 @@
       ctx.textBaseline = "middle";
       ctx.fillText(String(item.category).slice(0, 24), padLeft - 10, y + 11);
 
-      ctx.fillStyle = "#1677FF";
+      ctx.fillStyle = "#E5E5E5";
       ctx.fillRect(padLeft, y + 3, barW, 16);
 
       hits.push({

@@ -5,8 +5,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#080D1B",
-  "theme_color": "#080D1B",
+  "background_color": "#080808",
+  "theme_color": "#080808",
   "orientation": "any",
   "categories": ["security", "utilities", "education"],
   "icons": [

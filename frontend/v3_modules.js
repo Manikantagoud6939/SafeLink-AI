@@ -185,13 +185,13 @@
   // PART 2: THREAT RELATIONSHIP GRAPH (Single Investigation Only)
   // -------------------------------------------------------------------------
   const NODE_COLOR = {
-    classification: "#367bff",
-    sender: "#00d9ff",
-    url: "#ffb547",
-    domain: "#ff496c",
-    brand: "#8857ff",
-    keyword: "#d64dff",
-    evidence: "#18d99a",
+    classification: "#FFFFFF",
+    sender: "#E5E5E5",
+    url: "#FACC15",
+    domain: "#F87171",
+    brand: "#A3A3A3",
+    keyword: "#737373",
+    evidence: "#4ADE80",
   };
 
   function renderGraphInspector(node) {
@@ -960,8 +960,26 @@
     $("graph-load-last-btn")?.addEventListener("click", () => {
       if (!lastScan) { toast("Run any scan first, or paste content above.", "error"); return; }
       const typeMap = { email: "email", sms: "sms", url: "url", domain: "domain", call: "call", upi: "upi", job_lottery: "job_lottery" };
-      if ($("graph-type-select")) $("graph-type-select").value = typeMap[lastScan.analysis_type] || "email";
-      if ($("graph-content-input")) $("graph-content-input").value = lastScan.rawText || lastScan.summary || "";
+      let chosenType = typeMap[lastScan.analysis_type] || "email";
+      let content = (lastScan.rawText || "").trim();
+      if (!content && (chosenType === "url" || chosenType === "domain")) {
+        const firstUrl = (lastScan.urls_analyzed || [])[0] || {};
+        const fallbackUrl = String(firstUrl.url || firstUrl.defanged_url || "")
+          .replace(/^hxxp/i, "http")
+          .replace(/\[\.\]/g, ".")
+          .trim();
+        if (fallbackUrl && !/\s/.test(fallbackUrl)) {
+          content = fallbackUrl;
+        } else {
+          chosenType = "email";
+          content = (lastScan.summary || "").trim();
+        }
+      } else if (!content) {
+        content = (lastScan.summary || "").trim();
+      }
+      if (!content) { toast("No content available from last scan.", "error"); return; }
+      if ($("graph-type-select")) $("graph-type-select").value = chosenType;
+      if ($("graph-content-input")) $("graph-content-input").value = content;
       runThreatGraphFromForm();
     });
 

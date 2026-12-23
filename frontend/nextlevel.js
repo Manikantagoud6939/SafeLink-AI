@@ -74,11 +74,11 @@
   ];
 
   const MAP_COLOR = {
-    "Phishing": "#FF496C",
-    "UPI / Payment": "#D64DFF",
-    "QR Scam": "#FFB547",
-    "Malware URL": "#00D9FF",
-    "Brand Spoof": "#8857FF",
+    "Phishing": "#F87171",
+    "UPI / Payment": "#E5E5E5",
+    "QR Scam": "#FACC15",
+    "Malware URL": "#FFFFFF",
+    "Brand Spoof": "#A3A3A3",
   };
 
   function renderThreatMap() {
@@ -122,13 +122,13 @@
         svgEl("path", {
           d: `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`,
           class: "map-arc",
-          stroke: MAP_COLOR[a.cat] || "#00D9FF",
+          stroke: MAP_COLOR[a.cat] || "#E5E5E5",
         })
       );
     }
 
     visible.forEach((item) => {
-      const color = MAP_COLOR[item.cat] || "#00D9FF";
+      const color = MAP_COLOR[item.cat] || "#E5E5E5";
       const g = svgEl("g", { class: "map-node", tabindex: "0", role: "button", "aria-label": item.title });
       g.appendChild(svgEl("circle", { cx: item.x, cy: item.y, r: 6, fill: "none", stroke: color, "stroke-width": 1.6, class: "map-node-pulse" }));
       g.appendChild(svgEl("circle", { cx: item.x, cy: item.y, r: 6, fill: color, stroke: "#FFFFFF", "stroke-width": 1.3 }));
@@ -183,7 +183,7 @@
       y: Math.random(),
       vx: (Math.random() - 0.5) * 0.004,
       vy: (Math.random() - 0.5) * 0.004,
-      color: ["#00D9FF", "#367BFF", "#8857FF", "#D64DFF", "#18D99A"][i % 5],
+      color: ["#FFFFFF", "#E5E5E5", "#A3A3A3", "#737373", "#D4D4D4"][i % 5],
     }));
 
     function draw() {
@@ -206,7 +206,7 @@
           const d = Math.hypot(ax - bx, ay - by);
           if (d < 130) {
             c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by);
-            c.strokeStyle = `rgba(0, 217, 255, ${(1 - d / 130) * 0.34})`;
+            c.strokeStyle = `rgba(229, 229, 229, ${(1 - d / 130) * 0.28})`;
             c.lineWidth = 1; c.stroke();
           }
         }
