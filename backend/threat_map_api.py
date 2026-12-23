@@ -21,6 +21,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Query, Request
 
 from config import settings
+from backend.live_threat_feeds import live_threat_feeds
 from security.validation import SafeLinkValidationError
 
 THREAT_CATEGORIES = (
@@ -331,9 +332,11 @@ def build_threat_map_router() -> APIRouter:
     router = APIRouter()
 
     @router.get("/api/threat-map/config")
-    async def threat_map_config():
+    async def threat_map_config(request: Request):
         key = settings.GOOGLE_MAPS_API_KEY
         map_id = settings.GOOGLE_MAPS_MAP_ID or "DEMO_MAP_ID"
+        cached = live_threat_feeds.get_cached()
+        has_live = bool((cached and cached.get("live_feed_connected")) or request.app.state.db.list_threat_map_incidents(include_demo=False, limit=1))
         return {
             "google_maps_configured": bool(key),
             "api_key": key,
@@ -341,11 +344,48 @@ def build_threat_map_router() -> APIRouter:
             "using_demo_map_id": map_id == "DEMO_MAP_ID",
             "categories": list(THREAT_CATEGORIES),
             "severities": list(SEVERITY_LEVELS),
-            "live_feed_connected": False,
+            "live_feed_connected": has_live,
+            "live_sources": ["CISA KEV Catalog", "abuse.ch Feodo Tracker"],
             "demo_key_note": (
                 "Google offers a free Maps Demo Key (no credit card, ~100 req/day) for prototyping "
                 "with DEMO_MAP_ID. Production deployments require a billing-linked, HTTP-referrer-restricted API key."
             ),
+        }
+
+    @router.post("/api/threat-map/sync")
+    async def sync_threat_map_feeds(request: Request, force: bool = Query(default=True)):
+        """Fetch genuine public threat intelligence (CISA KEV + Feodo Tracker) and cache in SQLite."""
+        telemetry = live_threat_feeds.sync(force=force, db=request.app.state.db)
+        return telemetry
+
+    @router.get("/api/threat-map/telemetry")
+    async def get_threat_map_telemetry(
+        request: Request,
+        sync: bool = Query(default=False),
+    ):
+        """Return live feed telemetry (recorded events, yearly timeline, top vendors, countries, categories)."""
+        if sync:
+            return live_threat_feeds.sync(force=False, db=request.app.state.db)
+        cached = live_threat_feeds.get_cached()
+        if cached is not None:
+            return cached
+        # Honest empty state when not synced yet (zero fabricated numbers)
+        return {
+            "live_feed_connected": False,
+            "source_summary": "Click 'Sync Live Feeds' to fetch CISA KEV + Feodo Tracker",
+            "last_synced": None,
+            "recorded_events": 0,
+            "active_vendors": 0,
+            "ransomware_linked": 0,
+            "countries_represented": 0,
+            "timeline": [],
+            "top_vendors": [],
+            "top_countries": [],
+            "country_weights": {},
+            "top_categories": [],
+            "feodo_families": {},
+            "feeds": [],
+            "recent_items_count": 0,
         }
 
     @router.get("/api/threat-map")
@@ -360,10 +400,12 @@ def build_threat_map_router() -> APIRouter:
         date_to: Optional[str] = Query(default=None, max_length=16),
     ):
         items = _fetch_incidents(request, mode, country, category, severity, verified, date_from, date_to)
+        cached = live_threat_feeds.get_cached()
+        live_connected = bool(cached and cached.get("live_feed_connected")) or (mode == "live" and len(items) > 0)
         return {
             "data_mode": mode,
             "is_demo_data": mode == "demo",
-            "live_feed_connected": False,
+            "live_feed_connected": live_connected,
             "count": len(items),
             "last_refreshed": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "disclaimer": (
@@ -372,9 +414,9 @@ def build_threat_map_router() -> APIRouter:
                 if mode == "demo"
                 else (
                     "No verified external threat intelligence feed is currently connected. "
-                    "SafeLink never fabricates live attacks. Enable Demo Mode to preview clearly labelled fictional incidents."
+                    "Click 'Sync Live Feeds' to load real CISA KEV + Feodo Tracker data, or enable Demo Mode."
                     if not items
-                    else "Stored verified/submitted non-sensitive records. IP geolocation never proves attacker identity."
+                    else "REAL PUBLIC DATA (CISA KEV Catalog & Feodo Tracker). Locations show public vendor HQ regions for visualization — NOT attacker identity or physical attack origin."
                 )
             ),
             "items": items,
@@ -406,10 +448,12 @@ def build_threat_map_router() -> APIRouter:
                 verified_count += 1
             countries.add(row["country"])
 
+        cached = live_threat_feeds.get_cached()
+        live_connected = bool(cached and cached.get("live_feed_connected")) or (mode == "live" and len(items) > 0)
         return {
             "data_mode": mode,
             "is_demo_data": mode == "demo",
-            "live_feed_connected": False,
+            "live_feed_connected": live_connected,
             "total_reports": len(items),
             "verified_count": verified_count,
             "countries_count": len(countries),

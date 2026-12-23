@@ -131,6 +131,50 @@ class TestThreatMapModule(unittest.TestCase):
             csp_on = self.client.get("/").headers.get("content-security-policy", "")
             self.assertIn("https://maps.googleapis.com", csp_on)
 
+    def test_live_feed_sync_parses_cisa_and_discards_raw_feodo_ips(self) -> None:
+        from backend.live_threat_feeds import CISA_KEV_URL, FEODO_URL, live_threat_feeds
+
+        fake_cisa = {
+            "catalogVersion": "2026.12.23",
+            "dateReleased": "2026-12-23T00:00:00Z",
+            "vulnerabilities": [
+                {
+                    "cveID": "CVE-2026-99999",
+                    "vendorProject": "Microsoft",
+                    "product": "Windows",
+                    "vulnerabilityName": "Test RCE",
+                    "dateAdded": "2026-12-22",
+                    "shortDescription": "Remote code execution advisory.",
+                    "requiredAction": "Apply updates.",
+                    "knownRansomwareCampaignUse": "Known",
+                }
+            ],
+        }
+        fake_feodo = [
+            {"ip_address": "198.51.100.77", "malware": "Emotet", "status": "online", "last_online": "2026-12-20"}
+        ]
+
+        def fake_fetch(url: str):
+            return fake_cisa if url == CISA_KEV_URL else fake_feodo if url == FEODO_URL else []
+
+        live_threat_feeds._cache = None
+        live_threat_feeds._last_fetch_ts = 0.0
+        with patch("backend.live_threat_feeds._fetch_json", side_effect=fake_fetch):
+            res = self.client.post("/api/threat-map/sync?force=true")
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertTrue(body["live_feed_connected"])
+        self.assertEqual(body["recorded_events"], 2)
+        self.assertEqual(body["ransomware_linked"], 1)
+        self.assertEqual(body["active_vendors"], 1)
+        self.assertNotIn("198.51.100.77", res.text)
+        live_map = self.client.get("/api/threat-map?mode=live").json()
+        self.assertEqual(live_map["count"], 1)
+        self.assertEqual(live_map["items"][0]["incident_id"], "CVE-2026-99999")
+        self.assertEqual(live_map["items"][0]["verification_status"], "verified")
+        live_threat_feeds._cache = None
+        live_threat_feeds._last_fetch_ts = 0.0
+
 
 if __name__ == "__main__":
     unittest.main()

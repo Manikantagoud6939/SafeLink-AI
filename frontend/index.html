@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/frontend/v3.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/hybrid_premium.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/monochrome.css?v=12.0.0" />
-  <link rel="stylesheet" href="/frontend/threat_map.css?v=13.1.0" />
+  <link rel="stylesheet" href="/frontend/threat_map.css?v=14.0.0" />
 </head>
 <body>
   <div id="boot-loader" class="boot-loader" aria-hidden="true">
@@ -1208,10 +1208,13 @@
             </div>
             <div class="tm-btn-row">
               <span id="tm-last-refresh" class="badge badge-neutral">Last refreshed: —</span>
-              <button id="tm-mode-toggle-btn" class="btn btn-primary btn-sm" type="button">Enable Demo Mode</button>
+              <button id="tm-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live Feeds</button>
+              <button id="tm-mode-toggle-btn" class="btn btn-ghost btn-sm" type="button">Enable Demo Mode</button>
               <button id="tm-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh Data</button>
             </div>
           </div>
+
+          <div id="tm-feed-strip" class="tm-feed-strip" aria-label="Live threat intelligence feed status"></div>
 
           <div id="tm-mode-banner" class="tm-mode-banner is-empty" role="status">
             No verified external threat intelligence feed is currently connected. SafeLink never fabricates live attacks. Enable Demo Mode to preview clearly labelled fictional incidents.
@@ -1325,6 +1328,41 @@
                 <p class="card-subtitle">Select any map marker, fallback tile, or recent report row to inspect threat details.</p>
               </div>
             </aside>
+          </div>
+
+          <article class="card tm-timeline-card">
+            <div class="card-header">
+              <div>
+                <h3>Event Timeline (Yearly)</h3>
+                <p id="tm-timeline-sub" class="card-subtitle">Real CISA KEV + Feodo Tracker yearly distribution (sync live feeds to populate).</p>
+              </div>
+              <span id="tm-timeline-total" class="badge badge-neutral">0 events</span>
+            </div>
+            <div id="tm-timeline-wrap" class="tm-timeline-wrap"></div>
+          </article>
+
+          <div class="tm-rankings-grid">
+            <article class="card">
+              <div class="card-header">
+                <h3>Top Affected Vendors</h3>
+                <span class="badge badge-neutral">CISA KEV</span>
+              </div>
+              <div id="tm-top-vendors"></div>
+            </article>
+            <article class="card">
+              <div class="card-header">
+                <h3>Top Regions (Vendor HQ)</h3>
+                <span class="badge badge-neutral">Approx</span>
+              </div>
+              <div id="tm-top-regions"></div>
+            </article>
+            <article class="card">
+              <div class="card-header">
+                <h3>Top Threat Categories</h3>
+                <span class="badge badge-neutral">Live Mix</span>
+              </div>
+              <div id="tm-top-cats"></div>
+            </article>
           </div>
 
           <div class="tm-stats-grid">
@@ -1882,13 +1920,13 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
   </div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="/frontend/network_bg.js?v=12.0.0"></script>
-  <script src="/frontend/i18n.js?v=13.0.1"></script>
+  <script src="/frontend/i18n.js?v=14.0.0"></script>
   <script src="/frontend/script.js?v=12.0.0"></script>
   <script src="/frontend/v2_modules.js?v=12.0.0"></script>
   <script src="/frontend/nextlevel.js?v=12.0.0"></script>
   <script src="/frontend/v3_modules.js?v=12.0.0"></script>
   <script src="/frontend/hybrid_premium.js?v=12.0.0"></script>
   <script src="/frontend/world_map_data.js?v=13.1.0"></script>
-  <script src="/frontend/threat_map.js?v=13.1.0"></script>
+  <script src="/frontend/threat_map.js?v=14.0.0"></script>
 </body>
 </html>

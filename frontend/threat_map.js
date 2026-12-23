@@ -15,6 +15,8 @@
   let currentMode = "live"; // live | demo
   let currentIncidents = [];
   let selectedIncidentId = null;
+  let lastTelemetry = null;
+  let isSyncingLive = false;
   let fallbackViewMode = "map"; // map | list
   let showSetupPopover = false;
   let vecZoom = 1;
@@ -644,17 +646,161 @@
     });
   }
 
+  function renderFeedStrip(telemetry) {
+    const strip = $("tm-feed-strip");
+    if (!strip) return;
+    strip.replaceChildren();
+    const feeds = (telemetry && telemetry.feeds) || [];
+    if (!feeds.length) {
+      const chip = el("span", "tm-feed-chip");
+      chip.appendChild(el("span", "tm-feed-chip-dot"));
+      chip.appendChild(document.createTextNode("Live Feeds Not Synced — Click 'Sync Live Feeds' to fetch CISA KEV + Feodo Tracker"));
+      strip.appendChild(chip);
+      return;
+    }
+    feeds.forEach((f) => {
+      const cls = f.status === "live" ? "tm-feed-chip is-live" : "tm-feed-chip is-error";
+      const chip = el("span", cls);
+      chip.appendChild(el("span", "tm-feed-chip-dot"));
+      const ver = f.version ? ` v${f.version}` : "";
+      const txt = f.status === "live"
+        ? `${f.name}${ver}: ${Number(f.count || 0).toLocaleString()} live records`
+        : `${f.name}: unavailable (${f.note || "error"})`;
+      chip.appendChild(document.createTextNode(txt));
+      strip.appendChild(chip);
+    });
+  }
+
+  function renderRankList(containerId, rows, labelKey) {
+    const box = $(containerId);
+    if (!box) return;
+    box.replaceChildren();
+    if (!rows || !rows.length) {
+      box.appendChild(el("p", "card-subtitle", "No live telemetry yet. Click 'Sync Live Feeds' above."));
+      return;
+    }
+    rows.slice(0, 7).forEach((r, idx) => {
+      const row = el("div", "tm-rank-row");
+      row.appendChild(el("span", "tm-rank-name", `${idx + 1}. ${r[labelKey] || "Unknown"}`));
+      row.appendChild(el("span", "tm-rank-badge", Number(r.count || 0).toLocaleString()));
+      box.appendChild(row);
+    });
+  }
+
+  function renderTimelineChart(telemetry) {
+    const wrap = $("tm-timeline-wrap");
+    const totalBadge = $("tm-timeline-total");
+    const sub = $("tm-timeline-sub");
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const series = (telemetry && telemetry.timeline) || [];
+    const total = (telemetry && telemetry.recorded_events) || 0;
+    if (totalBadge) totalBadge.textContent = `${Number(total).toLocaleString()} events`;
+    if (sub && telemetry && telemetry.last_synced) {
+      sub.textContent = `Real CISA KEV + Feodo Tracker yearly distribution • Synced ${telemetry.last_synced}`;
+    }
+    if (!series.length) {
+      wrap.appendChild(el("p", "card-subtitle", "Click 'Sync Live Feeds' to load the real multi-year CISA KEV exploitation timeline."));
+      return;
+    }
+
+    const W = 860, H = 190, PL = 46, PR = 20, PT = 16, PB = 28;
+    const iw = W - PL - PR;
+    const ih = H - PT - PB;
+    const maxVal = Math.max(...series.map((s) => Number(s.count) || 0), 1);
+    const svg = svgNode("svg", { viewBox: `0 0 ${W} ${H}`, class: "tm-timeline-svg", role: "img", "aria-label": "Yearly threat event timeline" });
+
+    const defs = svgNode("defs", {});
+    const grad = svgNode("linearGradient", { id: "tmTlGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
+    grad.appendChild(svgNode("stop", { offset: "0%", "stop-color": "#E5E5E5", "stop-opacity": "0.35" }));
+    grad.appendChild(svgNode("stop", { offset: "100%", "stop-color": "#E5E5E5", "stop-opacity": "0.02" }));
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    // Y gridlines
+    for (let i = 0; i <= 4; i++) {
+      const val = Math.round((maxVal * i) / 4);
+      const y = PT + ih - (ih * i) / 4;
+      svg.appendChild(svgNode("line", { x1: PL, y1: y.toFixed(1), x2: W - PR, y2: y.toFixed(1), class: "tm-tl-grid" }));
+      const lbl = svgNode("text", { x: PL - 8, y: (y + 3).toFixed(1), class: "tm-tl-axis", "text-anchor": "end" });
+      lbl.textContent = String(val);
+      svg.appendChild(lbl);
+    }
+
+    const pts = series.map((s, idx) => {
+      const x = series.length === 1 ? PL + iw / 2 : PL + (idx / (series.length - 1)) * iw;
+      const y = PT + ih - ((Number(s.count) || 0) / maxVal) * ih;
+      return { x, y, year: s.year, count: s.count };
+    });
+
+    const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(PT + ih).toFixed(1)} L${pts[0].x.toFixed(1)},${(PT + ih).toFixed(1)} Z`;
+    svg.appendChild(svgNode("path", { d: areaPath, class: "tm-tl-area" }));
+    svg.appendChild(svgNode("path", { d: linePath, class: "tm-tl-line" }));
+
+    pts.forEach((p) => {
+      const dot = svgNode("circle", { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 3.6, class: "tm-tl-dot" });
+      const title = svgNode("title", {});
+      title.textContent = `${p.year}: ${p.count} advisories`;
+      dot.appendChild(title);
+      svg.appendChild(dot);
+
+      const xLbl = svgNode("text", { x: p.x.toFixed(1), y: H - 8, class: "tm-tl-axis", "text-anchor": "middle" });
+      xLbl.textContent = String(p.year);
+      svg.appendChild(xLbl);
+    });
+
+    wrap.appendChild(svg);
+  }
+
+  function applyTelemetry(telemetry) {
+    lastTelemetry = telemetry || null;
+    renderFeedStrip(telemetry);
+    renderTimelineChart(telemetry);
+    renderRankList("tm-top-vendors", telemetry ? telemetry.top_vendors : [], "name");
+    renderRankList("tm-top-regions", telemetry ? telemetry.top_countries : [], "country");
+    renderRankList("tm-top-cats", telemetry ? telemetry.top_categories : [], "category");
+  }
+
+  async function syncLiveFeeds() {
+    if (isSyncingLive) return;
+    isSyncingLive = true;
+    const btn = $("tm-sync-live-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
+    try {
+      const res = await fetch("/api/threat-map/sync?force=true", { method: "POST" });
+      if (!res.ok) throw new Error(`Sync failed (${res.status})`);
+      const telemetry = await res.json();
+      applyTelemetry(telemetry);
+      if (telemetry.live_feed_connected) {
+        currentMode = "live";
+        selectedIncidentId = null;
+        notify(`Synced ${Number(telemetry.recorded_events || 0).toLocaleString()} real threat advisories from CISA KEV & Feodo Tracker.`, "success");
+        await refreshAll();
+      } else {
+        notify("Could not reach public threat feeds (offline or blocked).", "error");
+      }
+    } catch (err) {
+      notify(err.message || "Live feed sync failed.", "error");
+    } finally {
+      isSyncingLive = false;
+      if (btn) { btn.disabled = false; btn.textContent = "Sync Live Feeds"; }
+    }
+  }
+
   async function refreshAll() {
     const qs = buildQueryParams();
     try {
       if (!mapConfig) mapConfig = await requestJson("/api/threat-map/config");
-      const [mapData, summary, countries, recent] = await Promise.all([
+      const [mapData, summary, countries, recent, telemetry] = await Promise.all([
         requestJson(`/api/threat-map?${qs}`),
         requestJson(`/api/threat-map/summary?${qs}`),
         requestJson(`/api/threat-map/countries?${qs}`),
         requestJson(`/api/threat-map/recent?mode=${encodeURIComponent(currentMode)}&limit=10`),
+        requestJson("/api/threat-map/telemetry"),
       ]);
       currentIncidents = mapData.items || [];
+      applyTelemetry(telemetry);
 
       // Mode Banner
       const banner = $("tm-mode-banner");
@@ -663,12 +809,20 @@
         banner.textContent = mapData.disclaimer || "";
       }
 
-      // KPIs
-      if ($("tm-kpi-total")) $("tm-kpi-total").textContent = String(summary.total_reports ?? 0);
-      if ($("tm-kpi-high")) $("tm-kpi-high").textContent = String((summary.by_severity?.HIGH || 0) + (summary.by_severity?.CRITICAL || 0));
-      if ($("tm-kpi-verified")) $("tm-kpi-verified").textContent = String(summary.verified_count ?? 0);
-      if ($("tm-kpi-countries")) $("tm-kpi-countries").textContent = String(summary.countries_count ?? 0);
-      if ($("tm-kpi-feed")) $("tm-kpi-feed").textContent = currentMode === "demo" ? "DEMO" : (mapData.live_feed_connected ? "LIVE" : "NONE");
+      // KPIs (in Live Mode with synced telemetry, show real total catalog events)
+      const useTelem = currentMode === "live" && lastTelemetry && lastTelemetry.live_feed_connected;
+      const setKpi = (id, label, val) => {
+        const elNode = $(id);
+        if (!elNode) return;
+        elNode.textContent = String(val);
+        const lbl = elNode.parentElement ? elNode.parentElement.querySelector("small") : null;
+        if (lbl) lbl.textContent = label;
+      };
+      setKpi("tm-kpi-total", useTelem ? "Recorded Events (Live)" : "Total Threat Reports", useTelem ? Number(lastTelemetry.recorded_events || 0).toLocaleString() : (summary.total_reports ?? 0));
+      setKpi("tm-kpi-high", useTelem ? "Ransomware-Linked" : "High / Critical", useTelem ? Number(lastTelemetry.ransomware_linked || 0).toLocaleString() : ((summary.by_severity?.HIGH || 0) + (summary.by_severity?.CRITICAL || 0)));
+      setKpi("tm-kpi-verified", useTelem ? "Active Vendors" : "Verified Reports", useTelem ? Number(lastTelemetry.active_vendors || 0).toLocaleString() : (summary.verified_count ?? 0));
+      setKpi("tm-kpi-countries", useTelem ? "Mapped HQ Regions" : "Countries Covered", useTelem ? Number(lastTelemetry.countries_represented || 0).toLocaleString() : (summary.countries_count ?? 0));
+      setKpi("tm-kpi-feed", "Feed Status", currentMode === "demo" ? "DEMO" : (mapData.live_feed_connected ? "LIVE" : "NONE"));
       if ($("tm-last-refresh")) $("tm-last-refresh").textContent = `Last refreshed: ${mapData.last_refreshed || "—"}`;
 
       // Toggle button label
@@ -718,6 +872,7 @@
     });
     $("tm-reset-btn")?.addEventListener("click", resetFilters);
     $("tm-refresh-btn")?.addEventListener("click", refreshAll);
+    $("tm-sync-live-btn")?.addEventListener("click", syncLiveFeeds);
     $("tm-mode-toggle-btn")?.addEventListener("click", () => {
       currentMode = currentMode === "demo" ? "live" : "demo";
       selectedIncidentId = null;
