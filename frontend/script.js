@@ -1388,13 +1388,24 @@
     const daysVal = $("reports-days-filter")?.value || "";
     const qs = daysVal ? "?days=" + encodeURIComponent(daysVal) : "";
     try {
-      const [reportSummary, dash, telem, liveRecent] = await Promise.all([
+      const [reportSummary, dash, initialTelem, initialRecent] = await Promise.all([
         apiRequest("/api/reports/summary" + qs),
         apiRequest("/api/dashboard" + qs),
         apiRequest("/api/threat-map/telemetry"),
         apiRequest("/api/threat-map/recent?mode=live&limit=12"),
       ]);
-      renderReportSummary(reportSummary);
+      let telem = initialTelem;
+      let liveRecent = initialRecent;
+      if (!telem || !telem.live_feed_connected) {
+        try {
+          telem = await apiRequest("/api/threat-map/telemetry?sync=true");
+          liveRecent = await apiRequest("/api/threat-map/recent?mode=live&limit=12");
+        } catch (_) {
+          // Remain graceful offline if external feeds cannot be reached
+        }
+      }
+      lastLiveTelemetry = telem || null;
+      renderReportSummary(reportSummary, telem);
       renderRecentTable($("reports-threats-tbody"), dash.recent_threats || [], false);
       renderLiveFeedBlock("reports-live-kpis", null, "reports-live-sub", telem);
       renderLiveAdvisoriesTable("reports-live-tbody", liveRecent.items || []);
@@ -1403,17 +1414,18 @@
     }
   }
 
-  function renderReportSummary(report) {
+  function renderReportSummary(report, liveTelem) {
     const tel = report.telemetry || {};
+    const liveOk = Boolean(liveTelem && liveTelem.live_feed_connected);
     const box = $("report-summary-cards");
     if (!box) return;
     box.replaceChildren();
     [
       [t("kpi_total"), tel.total_analyses ?? 0],
-      [t("kpi_urls_scanned"), tel.urls_scanned_count ?? 0],
-      [t("kpi_phishing"), tel.phishing_detected ?? 0],
-      [t("kpi_high_msgs"), tel.high_risk_messages_count ?? 0],
-      [t("kpi_safe_urls"), tel.safe_urls_count ?? 0],
+      ["Global Live Events", liveOk ? Number(liveTelem.recorded_events || 0).toLocaleString() : "0"],
+      ["Ransomware-Linked", liveOk ? Number(liveTelem.ransomware_linked || 0).toLocaleString() : "0"],
+      ["Active Vendors", liveOk ? Number(liveTelem.active_vendors || 0).toLocaleString() : "0"],
+      ["Mapped HQ Regions", liveOk ? Number(liveTelem.countries_represented || 0).toLocaleString() : "0"],
       ["ML Test Accuracy", report.model_evaluation?.test_metrics ? (report.model_evaluation.test_metrics.accuracy * 100).toFixed(1) + "%" : "N/A"],
     ].forEach(([lbl, val]) => {
       const c = createEl("div", "metric-mini-card");
