@@ -35,6 +35,7 @@
   let cameraStream = null;
   let cameraScanTimer = null;
   let lastDashboardData = null;
+  let lastLiveTelemetry = null;
   let lastCategoryData = [];
   let notifications = [];
   let unreadNotifs = 0;
@@ -165,14 +166,15 @@
   }
 
   function localizedSeverityLabel(item) {
+    if (item && item.risk_classification) return item.risk_classification;
     if (item && item.severity_tier_label) return item.severity_tier_label;
-    if (item && item.severity_tier === "Unverified") return t("tier_unverified");
+    if (item && item.severity_tier === "Unverified") return "UNVERIFIED";
     const score = item && item.risk_score != null ? Number(item.risk_score) : null;
-    if (score != null && score >= 85) return t("tier_critical");
+    if (score != null && score >= 85) return "CRITICAL";
     const lvl = item ? item.risk_level : "";
-    if (lvl === "High Risk") return t("tier_high");
-    if (lvl === "Medium Risk") return t("tier_suspicious");
-    return t("tier_safe");
+    if (lvl === "High Risk") return "HIGH RISK";
+    if (lvl === "Medium Risk") return "SUSPICIOUS";
+    return "VERIFIED SAFE";
   }
 
   function riskColor(score, severityTier) {
@@ -1106,8 +1108,26 @@
     if (!lastAnalyticsData) return;
     const cadence = $("analytics-cadence-select")?.value || "daily";
     const series = cadence === "weekly" ? (lastAnalyticsData.weekly_series || []) : (lastAnalyticsData.activity_series || []);
-    analyticsActivityHits = drawActivityLineChartOn("analytics-activity-chart", series);
-    categoryHitBars = drawCategoryChartOn("category-bar-chart", lastAnalyticsData.top_categories || []);
+    const liveOk = Boolean(lastLiveTelemetry && lastLiveTelemetry.live_feed_connected);
+    const hasPersonalScans = Number(lastAnalyticsData.total_analyses || 0) > 0;
+
+    if (!series.length && liveOk && (lastLiveTelemetry.timeline || []).length) {
+      const globalSeries = lastLiveTelemetry.timeline.map((t) => ({
+        date: String(t.year),
+        total: Number(t.count || 0),
+        threats: Number(t.count || 0),
+      }));
+      analyticsActivityHits = drawActivityLineChartOn("analytics-activity-chart", globalSeries);
+    } else {
+      analyticsActivityHits = drawActivityLineChartOn("analytics-activity-chart", series);
+    }
+
+    const personalCats = lastAnalyticsData.top_categories || [];
+    if (!personalCats.length && liveOk && (lastLiveTelemetry.top_categories || []).length) {
+      categoryHitBars = drawCategoryChartOn("category-bar-chart", lastLiveTelemetry.top_categories);
+    } else {
+      categoryHitBars = drawCategoryChartOn("category-bar-chart", personalCats);
+    }
 
     const bd = lastAnalyticsData.channel_breakdown || {};
     const allChMeta = [
@@ -1127,30 +1147,170 @@
       const b = bd[ch.key];
       return b && ((b.low || 0) + (b.medium || 0) + (b.high || 0) > 0);
     });
-    analyticsChannelHits = drawChannelBarChartOn("analytics-channel-chart", bd, activeChannels);
+    if (!hasPersonalScans && liveOk && (lastLiveTelemetry.top_countries || []).length) {
+      const globalRegionBd = {};
+      const regionMeta = lastLiveTelemetry.top_countries.slice(0, 6).map((c) => {
+        const key = String(c.country || "Other").slice(0, 6);
+        globalRegionBd[key] = { low: 0, medium: 0, high: Number(c.count || 0) };
+        return { key, label: key };
+      });
+      analyticsChannelHits = drawChannelBarChartOn("analytics-channel-chart", globalRegionBd, regionMeta);
+    } else {
+      analyticsChannelHits = drawChannelBarChartOn("analytics-channel-chart", bd, activeChannels);
+    }
 
     const urlBucket = bd.url || { low: 0, medium: 0, high: 0 };
     const qrBucket = bd.qr || { low: 0, medium: 0, high: 0 };
-    analyticsUrlDonutHits = drawDonutChartOn("analytics-url-risk-chart", "analytics-url-legend", [
-      { label: t("risk_low") + " (0-30)", value: (urlBucket.low || 0) + (qrBucket.low || 0), color: "#4ADE80" },
-      { label: t("tier_suspicious") + " (31-60)", value: (urlBucket.medium || 0) + (qrBucket.medium || 0), color: "#FACC15" },
-      { label: t("tier_high") + " (61-100)", value: (urlBucket.high || 0) + (qrBucket.high || 0), color: "#F87171" },
-    ], "URL + QR");
+    const personalUrlTotal =
+      (urlBucket.low || 0) + (urlBucket.medium || 0) + (urlBucket.high || 0) +
+      (qrBucket.low || 0) + (qrBucket.medium || 0) + (qrBucket.high || 0);
+    if (personalUrlTotal === 0 && liveOk) {
+      const rw = Number(lastLiveTelemetry.ransomware_linked || 0);
+      const totalEv = Number(lastLiveTelemetry.recorded_events || 0);
+      const feodoCnt = (lastLiveTelemetry.feeds || []).reduce(
+        (acc, f) => acc + (String(f.name || "").includes("Feodo") ? Number(f.count || 0) : 0),
+        0
+      );
+      const otherCve = Math.max(0, totalEv - rw - feodoCnt);
+      analyticsUrlDonutHits = drawDonutChartOn("analytics-url-risk-chart", "analytics-url-legend", [
+        { label: "Exploited CVEs", value: otherCve, color: "#FACC15" },
+        { label: "Ransomware-Linked", value: rw, color: "#F87171" },
+        { label: "Botnet C2 (Feodo)", value: feodoCnt, color: "#22D3EE" },
+      ], "Global Live");
+    } else {
+      analyticsUrlDonutHits = drawDonutChartOn("analytics-url-risk-chart", "analytics-url-legend", [
+        { label: t("risk_low") + " (0-30)", value: (urlBucket.low || 0) + (qrBucket.low || 0), color: "#4ADE80" },
+        { label: t("tier_suspicious") + " (31-60)", value: (urlBucket.medium || 0) + (qrBucket.medium || 0), color: "#FACC15" },
+        { label: t("tier_high") + " (61-100)", value: (urlBucket.high || 0) + (qrBucket.high || 0), color: "#F87171" },
+      ], "URL + QR");
+    }
 
-    analyticsMsgHitBars = drawChannelBarChartOn("analytics-msg-chart", bd, [
-      { key: "email", label: "Email" },
-      { key: "sms", label: "SMS" },
-    ]);
+    const msgTotal =
+      (bd.email?.low || 0) + (bd.email?.medium || 0) + (bd.email?.high || 0) +
+      (bd.sms?.low || 0) + (bd.sms?.medium || 0) + (bd.sms?.high || 0);
+    if (msgTotal === 0 && liveOk && (lastLiveTelemetry.top_vendors || []).length) {
+      const vBd = {};
+      const vMeta = lastLiveTelemetry.top_vendors.slice(0, 5).map((v) => {
+        const k = String(v.name || "Other").slice(0, 6);
+        vBd[k] = { low: 0, medium: 0, high: Number(v.count || 0) };
+        return { key: k, label: k };
+      });
+      analyticsMsgHitBars = drawChannelBarChartOn("analytics-msg-chart", vBd, vMeta);
+    } else {
+      analyticsMsgHitBars = drawChannelBarChartOn("analytics-msg-chart", bd, [
+        { key: "email", label: "Email" },
+        { key: "sms", label: "SMS" },
+      ]);
+    }
+  }
+
+  function renderLiveFeedBlock(kpiBoxId, stripId, subId, telemetry) {
+    const kpiBox = $(kpiBoxId);
+    const strip = stripId ? $(stripId) : null;
+    const sub = subId ? $(subId) : null;
+    const isLive = Boolean(telemetry && telemetry.live_feed_connected);
+    if (sub) {
+      sub.textContent = isLive
+        ? "Synced " + (telemetry.last_synced || "") + " • " + (telemetry.source_summary || "CISA KEV + Feodo Tracker")
+        : "Click Sync Live Feeds to fetch verified CISA KEV + abuse.ch Feodo Tracker reports.";
+    }
+    if (kpiBox) {
+      kpiBox.replaceChildren();
+      [
+        ["Recorded Events", isLive ? Number(telemetry.recorded_events || 0).toLocaleString() : "0"],
+        ["Ransomware-Linked", isLive ? Number(telemetry.ransomware_linked || 0).toLocaleString() : "0"],
+        ["Active Vendors", isLive ? Number(telemetry.active_vendors || 0).toLocaleString() : "0"],
+        ["Mapped HQ Regions", isLive ? Number(telemetry.countries_represented || 0).toLocaleString() : "0"],
+        ["Feed Status", isLive ? "LIVE" : "NOT SYNCED"],
+      ].forEach(([lbl, val]) => {
+        const c = createEl("div", "metric-mini-card");
+        c.appendChild(createEl("span", "metric-mini-label", lbl));
+        c.appendChild(createEl("span", "metric-mini-val", val));
+        kpiBox.appendChild(c);
+      });
+    }
+    if (strip) {
+      strip.replaceChildren();
+      const feeds = (telemetry && telemetry.feeds) || [];
+      if (!feeds.length) {
+        strip.appendChild(createEl("span", "badge badge-neutral", "Live Feeds: Not synced yet"));
+        return;
+      }
+      feeds.forEach((f) => {
+        const ver = f.version ? " v" + f.version : "";
+        const txt = f.status === "live"
+          ? f.name + ver + ": " + Number(f.count || 0).toLocaleString() + " live records"
+          : f.name + ": unavailable";
+        strip.appendChild(createEl("span", f.status === "live" ? "badge risk-low" : "badge risk-high", txt));
+      });
+    }
+  }
+
+  function renderLiveAdvisoriesTable(tbodyId, items) {
+    const tbody = $(tbodyId);
+    if (!tbody) return;
+    tbody.replaceChildren();
+    if (!items || !items.length) {
+      const tr = document.createElement("tr");
+      const td = createEl("td", "empty-cell", "No live advisories synced yet. Click Sync Live Feeds above.");
+      td.colSpan = 6;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    items.slice(0, 12).forEach((item) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(createEl("td", "cell-nowrap mono-code", item.incident_id || "-"));
+      tr.appendChild(createEl("td", "", item.country || "-"));
+      tr.appendChild(createEl("td", "", item.category || "-"));
+      const sevTd = document.createElement("td");
+      const sev = String(item.severity || "LOW").toUpperCase();
+      sevTd.appendChild(createEl("span", "risk-pill " + (sev === "CRITICAL" ? "risk-critical" : sev === "HIGH" ? "risk-high" : sev === "MEDIUM" ? "risk-medium" : "risk-low"), sev));
+      tr.appendChild(sevTd);
+      tr.appendChild(createEl("td", "cell-nowrap", (item.reported_at || "").slice(0, 10)));
+      tr.appendChild(createEl("td", "", item.description || "-"));
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function syncLiveFeedsFromView(btnId, reloadFn) {
+    const btn = $(btnId);
+    if (btn) { btn.disabled = true; btn.textContent = "Syncing..."; }
+    try {
+      const res = await fetch("/api/threat-map/sync?force=true", { method: "POST" });
+      if (!res.ok) throw new Error("Live feed sync failed (" + res.status + ")");
+      const telem = await res.json();
+      if (telem.live_feed_connected) {
+        showToast("Synced " + Number(telem.recorded_events || 0).toLocaleString() + " real threat advisories.", "success");
+      } else {
+        showToast("Could not reach public threat feeds (offline or blocked).", "error");
+      }
+      await reloadFn();
+    } catch (err) {
+      showToast(err.message || "Live feed sync error.", "error");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Sync Live Feeds"; }
+    }
   }
 
   async function loadAnalytics() {
     const daysVal = $("analytics-days-filter")?.value || "";
     const qs = daysVal ? "?days=" + encodeURIComponent(daysVal) : "";
     try {
-      const [dash, evalData] = await Promise.all([
+      const [dash, evalData, initialTelem] = await Promise.all([
         apiRequest("/api/dashboard" + qs),
         apiRequest("/api/model/evaluation"),
+        apiRequest("/api/threat-map/telemetry"),
       ]);
+      let telem = initialTelem;
+      if (!telem || !telem.live_feed_connected) {
+        try {
+          telem = await apiRequest("/api/threat-map/telemetry?sync=true");
+        } catch (_) {
+          // Stay graceful offline if external feeds cannot be reached
+        }
+      }
+      lastLiveTelemetry = telem || null;
       lastAnalyticsData = dash;
       lastCategoryData = dash.top_categories || [];
       redrawAnalyticsCharts();
@@ -1162,6 +1322,7 @@
       }
       renderMlEvaluation(evalData);
       renderRecentTable($("analytics-threats-tbody"), dash.recent_threats || [], false);
+      renderLiveFeedBlock("analytics-live-kpis", "analytics-live-feeds-strip", "analytics-live-sub", telem);
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -1171,12 +1332,16 @@
     const daysVal = $("reports-days-filter")?.value || "";
     const qs = daysVal ? "?days=" + encodeURIComponent(daysVal) : "";
     try {
-      const [reportSummary, dash] = await Promise.all([
+      const [reportSummary, dash, telem, liveRecent] = await Promise.all([
         apiRequest("/api/reports/summary" + qs),
         apiRequest("/api/dashboard" + qs),
+        apiRequest("/api/threat-map/telemetry"),
+        apiRequest("/api/threat-map/recent?mode=live&limit=12"),
       ]);
       renderReportSummary(reportSummary);
       renderRecentTable($("reports-threats-tbody"), dash.recent_threats || [], false);
+      renderLiveFeedBlock("reports-live-kpis", null, "reports-live-sub", telem);
+      renderLiveAdvisoriesTable("reports-live-tbody", liveRecent.items || []);
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -1533,8 +1698,11 @@
 
     gaugeCard.appendChild(svg);
     gaugeCard.appendChild(createEl("span", "risk-pill " + sevCls, sevLabel));
-    if (result.analyzed_at) {
-      gaugeCard.appendChild(createEl("div", "optional", t("res_timestamp") + ": " + formatTimestamp(result.analyzed_at)));
+    if (result.scan_id) {
+      gaugeCard.appendChild(createEl("div", "optional mono-code", "Scan ID: " + result.scan_id));
+    }
+    if (result.scan_timestamp || result.analyzed_at) {
+      gaugeCard.appendChild(createEl("div", "optional", t("res_timestamp") + ": " + formatTimestamp(result.scan_timestamp || result.analyzed_at)));
     }
     const exportBtn = createEl("button", "btn btn-ghost btn-sm", t("btn_export_pdf"));
     exportBtn.type = "button";
@@ -1586,12 +1754,27 @@
 
     if (result.detection_method) {
       const mRow = createEl("div", "evidence-badges-row");
-      mRow.appendChild(createEl("span", "badge badge-info", "Method: " + result.detection_method));
+      mRow.appendChild(createEl("span", "badge badge-info", "Method: " + (result.detection_mode_label || result.detection_method)));
       mRow.appendChild(createEl("span", "badge badge-neutral", result.analysis_source === "live_api" ? "Source: Live API" : "Source: Local / Offline"));
+      if (result.scan_id) mRow.appendChild(createEl("span", "badge badge-neutral mono-code", result.scan_id));
       summaryCard.appendChild(mRow);
     }
 
+    if (result.recommended_action) {
+      const actBox = createEl("div", "safety-callout");
+      actBox.appendChild(createEl("strong", "", "Recommended Action: "));
+      actBox.appendChild(document.createTextNode(result.recommended_action));
+      summaryCard.appendChild(actBox);
+    }
+
     summaryCard.appendChild(createEl("p", "", result.summary));
+
+    if (result.analysis_limitations && result.analysis_limitations.length > 0) {
+      const limBox = createEl("div", "disclaimer-box");
+      limBox.appendChild(createEl("strong", "", "Analysis Limitations: "));
+      limBox.appendChild(document.createTextNode(result.analysis_limitations.join(" ")));
+      summaryCard.appendChild(limBox);
+    }
 
     // Attachment indicators, sender mismatch & SMS detected language badges
     const hasBadges =
@@ -2349,6 +2532,8 @@
     if ($("analytics-days-filter")) $("analytics-days-filter").addEventListener("change", loadAnalytics);
     if ($("analytics-cadence-select")) $("analytics-cadence-select").addEventListener("change", redrawAnalyticsCharts);
     if ($("reports-days-filter")) $("reports-days-filter").addEventListener("change", loadReports);
+    if ($("analytics-sync-live-btn")) $("analytics-sync-live-btn").addEventListener("click", () => syncLiveFeedsFromView("analytics-sync-live-btn", loadAnalytics));
+    if ($("reports-sync-live-btn")) $("reports-sync-live-btn").addEventListener("click", () => syncLiveFeedsFromView("reports-sync-live-btn", loadReports));
 
     // Bind Chart Interactive Hover Tooltips
     bindCanvasTooltip("activity-line-chart", "activity-tooltip", (x, y) => {

@@ -824,6 +824,248 @@
   .tm-rankings-grid { grid-template-columns: 1fr; }
 }
 
+/* =========================================================================
+ * TELEMETRY V2.0 COMMAND LAYOUT (MATCHES REFERENCE SCREENSHOT COMPOSITION)
+ * ========================================================================= */
+.tm-v2-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tm-v2-brand h2 {
+  margin: 0;
+  font-size: 1.38rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #FFFFFF;
+}
+[data-theme="light"] .tm-v2-brand h2 { color: #0A0A0A; }
+.tm-v2-ver {
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: #22D3EE;
+  margin-left: 4px;
+  vertical-align: super;
+}
+.tm-v2-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tm-v2-pill-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0F1220;
+  border: 1px solid #2A304A;
+  color: #8E98B5;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.tm-v2-pill-input input {
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  outline: none;
+  min-width: 104px;
+  color-scheme: dark;
+}
+.tm-v2-search input { min-width: 120px; }
+[data-theme="light"] .tm-v2-pill-input {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+  color: #475569;
+}
+[data-theme="light"] .tm-v2-pill-input input {
+  color: #0F172A;
+  color-scheme: light;
+}
+.tm-v2-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tm-v2-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1.3fr)) repeat(2, minmax(0, 0.85fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tm-v2-kpi-card,
+.tm-v2-kpi-mini {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #0D1120 0%, #090C18 100%);
+  border: 1px solid #232842;
+}
+.tm-v2-kpi-card small,
+.tm-v2-kpi-mini small {
+  display: block;
+  font-size: 0.72rem;
+  color: #8E98B5;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tm-v2-kpi-card strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.7rem;
+  color: #FFFFFF;
+  letter-spacing: 0.01em;
+}
+.tm-v2-kpi-mini strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.25rem;
+  color: #E2E8F0;
+}
+[data-theme="light"] .tm-v2-kpi-card,
+[data-theme="light"] .tm-v2-kpi-mini {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+[data-theme="light"] .tm-v2-kpi-card strong,
+[data-theme="light"] .tm-v2-kpi-mini strong { color: #0F172A; }
+
+/* 2-Column Asymmetric Body: Map + Timeline | Right Telemetry Rail */
+.tm-v2-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 14px;
+  margin-bottom: 14px;
+  align-items: start;
+}
+.tm-v2-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.tm-v2-map-stage {
+  min-height: 410px;
+  max-height: 490px;
+  background: #080A14;
+  border: 1px solid #232842;
+  border-radius: 14px;
+}
+.tm-v2-timeline-card {
+  margin-bottom: 0;
+  background: linear-gradient(180deg, #0D1120 0%, #090C18 100%);
+  border: 1px solid #232842;
+}
+[data-theme="light"] .tm-v2-timeline-card {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+.tm-v2-section-title,
+.tm-v2-rail-title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+.tm-title-teal { color: #2DD4BF !important; }
+.tm-title-magenta { color: #F472B6 !important; }
+.tm-title-violet { color: #A78BFA !important; }
+
+.tm-v2-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.tm-v2-focus-panel,
+.tm-v2-rank-panel {
+  background: linear-gradient(180deg, #0D1120 0%, #090C18 100%);
+  border: 1px solid #232842;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+[data-theme="light"] .tm-v2-focus-panel,
+[data-theme="light"] .tm-v2-rank-panel {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+.tm-rank-teal .tm-rank-badge {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.45);
+  color: #5EEAD4;
+}
+.tm-rank-magenta .tm-rank-badge {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(244, 114, 182, 0.45);
+  color: #F9A8D4;
+}
+.tm-rank-violet .tm-rank-badge {
+  background: rgba(167, 139, 250, 0.14);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #C4B5FD;
+}
+.tm-v2-rank-panel .tm-rank-row {
+  background: rgba(255, 255, 255, 0.025);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+[data-theme="light"] .tm-v2-rank-panel .tm-rank-row {
+  background: #F8FAFC;
+  border-color: #E2E8F0;
+}
+[data-theme="light"] .tm-rank-teal .tm-rank-badge { background: #CCFBF1; color: #0F766E; border-color: #5EEAD4; }
+[data-theme="light"] .tm-rank-magenta .tm-rank-badge { background: #FCE7F3; color: #9D174D; border-color: #F9A8D4; }
+[data-theme="light"] .tm-rank-violet .tm-rank-badge { background: #EDE9FE; color: #5B21B6; border-color: #C4B5FD; }
+
+.tm-v2-subfilters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 180px)) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+.tm-v2-subfilter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.tm-v2-mini-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.72rem;
+  color: #94A3B8;
+  font-weight: 700;
+}
+.tm-v2-mini-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 1180px) {
+  .tm-v2-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tm-v2-body { grid-template-columns: 1fr; }
+  .tm-v2-subfilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .tm-v2-kpi-row,
+  .tm-v2-subfilters { grid-template-columns: 1fr; }
+  .tm-v2-subfilter-actions { justify-content: flex-start; }
+}
+
 @media (max-width: 1200px) {
   .tm-workspace { grid-template-columns: 240px minmax(0, 1fr); }
   .tm-details-panel { grid-column: 1 / -1; }

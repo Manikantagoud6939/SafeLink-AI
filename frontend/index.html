@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/frontend/v3.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/hybrid_premium.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/monochrome.css?v=12.0.0" />
-  <link rel="stylesheet" href="/frontend/threat_map.css?v=15.0.1" />
+  <link rel="stylesheet" href="/frontend/threat_map.css?v=16.0.0" />
 </head>
 <body>
   <div id="boot-loader" class="boot-loader" aria-hidden="true">
@@ -730,6 +730,18 @@
             </article>
           </div>
 
+          <article class="card mb-18">
+            <div class="card-header history-header">
+              <div>
+                <h2>Live Threat Intelligence Feed Telemetry</h2>
+                <p class="card-subtitle" id="analytics-live-sub">Real public advisories from CISA KEV Catalog &amp; abuse.ch Feodo Tracker (raw attacker IPs discarded).</p>
+              </div>
+              <button id="analytics-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live Feeds</button>
+            </div>
+            <div id="analytics-live-kpis" class="ml-metrics-grid"></div>
+            <div id="analytics-live-feeds-strip" class="source-strip mt-10"></div>
+          </article>
+
           <article class="card">
             <div class="card-header"><div><h2>Per-Channel Test Set Breakdown</h2><p class="card-subtitle">Evaluated strictly on disjoint test_dataset.csv (zero train/test overlap)</p></div></div>
             <div class="table-wrap">
@@ -789,6 +801,23 @@
               <table class="data-table">
                 <thead><tr><th>Time (UTC)</th><th>Channel</th><th>Score</th><th>Classification</th><th>Summary</th></tr></thead>
                 <tbody id="reports-threats-tbody"><tr><td colspan="5" class="empty-cell">No flagged findings in the selected reporting window.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card mb-18">
+            <div class="card-header history-header">
+              <div>
+                <h2>Synced Live Threat Intelligence Reports</h2>
+                <p class="card-subtitle" id="reports-live-sub">Verified public CISA KEV &amp; Feodo Tracker advisories synced into SQLite (vendor HQ region only — NOT attack origin).</p>
+              </div>
+              <button id="reports-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live Feeds</button>
+            </div>
+            <div id="reports-live-kpis" class="ml-metrics-grid mb-18"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>CVE / ID</th><th>Vendor HQ Region</th><th>Category</th><th>Severity</th><th>Date Added</th><th>Summary</th></tr></thead>
+                <tbody id="reports-live-tbody"><tr><td colspan="6" class="empty-cell">No live advisories synced yet. Click Sync Live Feeds above.</td></tr></tbody>
               </table>
             </div>
           </article>
@@ -1200,201 +1229,174 @@
           </article>
         </section>
 
-        <!-- 19. GLOBAL CYBER THREAT MAP (GOOGLE MAPS JS API + DEMO MODE) -->
-        <section id="view-threat-map" class="view">
-          <div class="tm-topbar">
-            <div>
-              <h2 data-i18n="title_threat_map">Global Cyber Threat Map</h2>
-              <p class="card-subtitle" data-i18n="sub_threat_map">Interactive global threat intelligence center (Google Maps JavaScript API with honest empty state &amp; optional fictional Demo Mode).</p>
+        <!-- 19. GLOBAL CYBER THREAT MAP V2.0 (TELEMETRY COMMAND LAYOUT) -->
+        <section id="view-threat-map" class="view tm-v2-shell">
+          <div class="tm-v2-header">
+            <div class="tm-v2-brand">
+              <h2><span data-i18n="title_threat_map">Global Cyber Threat Map</span> <sup class="tm-v2-ver">V2.0</sup></h2>
+              <p class="card-subtitle" data-i18n="sub_threat_map">Real-time CISA KEV + Feodo Tracker intelligence &amp; optional fictional Demo Mode</p>
             </div>
-            <div class="tm-btn-row">
-              <span id="tm-last-refresh" class="badge badge-neutral">Last refreshed: —</span>
-              <button id="tm-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live Feeds</button>
+            <div class="tm-v2-toolbar">
+              <label class="tm-v2-pill-input" title="Date From (UTC)">
+                <span>FROM</span>
+                <input id="tm-filter-from" type="date" aria-label="Date From (UTC)" />
+              </label>
+              <label class="tm-v2-pill-input" title="Date To (UTC)">
+                <span>TO</span>
+                <input id="tm-filter-to" type="date" aria-label="Date To (UTC)" />
+              </label>
+              <label class="tm-v2-pill-input tm-v2-search" title="Search by Country">
+                <span>SEARCH</span>
+                <input id="tm-search-country" type="search" maxlength="80" placeholder="Country..." aria-label="Search by Country" />
+              </label>
+              <button id="tm-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live</button>
               <button id="tm-mode-toggle-btn" class="btn btn-ghost btn-sm" type="button">Enable Demo Mode</button>
-              <button id="tm-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh Data</button>
+              <button id="tm-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
             </div>
           </div>
 
-          <div id="tm-feed-strip" class="tm-feed-strip" aria-label="Live threat intelligence feed status"></div>
+          <div class="tm-v2-meta-row">
+            <div id="tm-feed-strip" class="tm-feed-strip" aria-label="Live threat intelligence feed status"></div>
+            <span id="tm-last-refresh" class="badge badge-neutral">Last refreshed: —</span>
+          </div>
 
           <div id="tm-mode-banner" class="tm-mode-banner is-empty" role="status">
-            No verified external threat intelligence feed is currently connected. SafeLink never fabricates live attacks. Enable Demo Mode to preview clearly labelled fictional incidents.
+            No verified external threat intelligence feed is currently connected. Click Sync Live to load real CISA KEV + Feodo Tracker data, or enable Demo Mode.
           </div>
 
-          <div class="tm-kpi-grid">
-            <div class="tm-kpi">
-              <small>Total Threat Reports</small>
+          <!-- Primary 3-Card Telemetry KPI Strip + 2 Compact Status Badges -->
+          <div class="tm-v2-kpi-row">
+            <div class="tm-v2-kpi-card">
+              <small>Recorded Events</small>
               <strong id="tm-kpi-total">0</strong>
             </div>
-            <div class="tm-kpi">
-              <small>High / Critical</small>
-              <strong id="tm-kpi-high">0</strong>
-            </div>
-            <div class="tm-kpi">
-              <small>Verified Reports</small>
+            <div class="tm-v2-kpi-card">
+              <small>Active Vendors</small>
               <strong id="tm-kpi-verified">0</strong>
             </div>
-            <div class="tm-kpi">
-              <small>Countries Covered</small>
+            <div class="tm-v2-kpi-card">
+              <small>Mapped HQ Regions</small>
               <strong id="tm-kpi-countries">0</strong>
             </div>
-            <div class="tm-kpi">
+            <div class="tm-v2-kpi-mini">
+              <small>Ransomware-Linked</small>
+              <strong id="tm-kpi-high">0</strong>
+            </div>
+            <div class="tm-v2-kpi-mini">
               <small>Feed Status</small>
               <strong id="tm-kpi-feed">NONE</strong>
             </div>
           </div>
 
-          <div class="tm-workspace">
-            <!-- Left Panel: Filters & Monochrome Marker Legend -->
-            <aside class="tm-panel" aria-label="Threat map filters and legend">
-              <h3>Filters &amp; Search</h3>
-              <div class="tm-field">
-                <label for="tm-search-country">Search by Country</label>
-                <input id="tm-search-country" type="search" maxlength="80" placeholder="e.g., India, Germany, Japan" />
-              </div>
-              <div class="tm-field">
-                <label for="tm-filter-category">Threat Category</label>
-                <select id="tm-filter-category">
-                  <option value="all">All Categories</option>
-                  <option value="Phishing">Phishing</option>
-                  <option value="Malware">Malware</option>
-                  <option value="Ransomware">Ransomware</option>
-                  <option value="Suspicious domains">Suspicious domains</option>
-                  <option value="Data breaches">Data breaches</option>
-                  <option value="Online scams">Online scams</option>
-                  <option value="DDoS attacks">DDoS attacks</option>
-                </select>
-              </div>
-              <div class="tm-field">
-                <label for="tm-filter-severity">Severity Level</label>
-                <select id="tm-filter-severity">
-                  <option value="all">All Severities</option>
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
-                  <option value="HIGH">HIGH</option>
-                  <option value="CRITICAL">CRITICAL</option>
-                </select>
-              </div>
-              <div class="tm-field">
-                <label for="tm-filter-from">Date From (UTC)</label>
-                <input id="tm-filter-from" type="date" />
-              </div>
-              <div class="tm-field">
-                <label for="tm-filter-to">Date To (UTC)</label>
-                <input id="tm-filter-to" type="date" />
-              </div>
-              <div class="tm-field">
-                <label for="tm-filter-verified">Verification Status</label>
-                <select id="tm-filter-verified">
-                  <option value="all">All Records</option>
-                  <option value="verified">Verified Only</option>
-                  <option value="unverified">Unverified / Demo</option>
-                </select>
-              </div>
-              <div class="tm-btn-row">
-                <button id="tm-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset Filters</button>
+          <!-- Main Telemetry v2.0 2-Column Command Body -->
+          <div class="tm-v2-body">
+            <!-- Left Main Column: Full-Width Threat Heatmap + Yearly Event Timeline -->
+            <div class="tm-v2-main-col">
+              <div class="tm-map-stage tm-v2-map-stage" aria-label="Interactive global threat heatmap">
+                <div id="tm-google-map" class="tm-google-map"></div>
+                <div id="tm-map-overlay" class="tm-map-overlay" role="region" aria-live="polite"></div>
               </div>
 
-              <div class="tm-legend" aria-label="Marker severity legend">
-                <strong>Marker Legend</strong>
-                <div class="tm-legend-item">
-                  <span class="tm-swatch tm-swatch-LOW" aria-hidden="true"></span>
-                  <span>LOW — Circle indicator</span>
+              <article class="card tm-timeline-card tm-v2-timeline-card">
+                <div class="card-header">
+                  <div>
+                    <h3 class="tm-v2-section-title">EVENT TIMELINE (YEARLY)</h3>
+                    <p id="tm-timeline-sub" class="card-subtitle">Real CISA KEV + Feodo Tracker yearly distribution (click Sync Live to populate).</p>
+                  </div>
+                  <span id="tm-timeline-total" class="badge badge-neutral">0 events</span>
                 </div>
-                <div class="tm-legend-item">
-                  <span class="tm-swatch tm-swatch-MEDIUM" aria-hidden="true"></span>
-                  <span>MEDIUM — Square indicator</span>
-                </div>
-                <div class="tm-legend-item">
-                  <span class="tm-swatch tm-swatch-HIGH" aria-hidden="true"></span>
-                  <span>HIGH — Diamond indicator</span>
-                </div>
-                <div class="tm-legend-item">
-                  <span class="tm-swatch tm-swatch-CRITICAL" aria-hidden="true"></span>
-                  <span>CRITICAL — Pulsing ring</span>
-                </div>
-              </div>
-            </aside>
-
-            <!-- Center: Full-Width Google Maps Stage + Safe Fallback View -->
-            <div class="tm-map-stage" aria-label="Interactive world cyber threat map">
-              <div id="tm-google-map" class="tm-google-map"></div>
-              <div id="tm-map-overlay" class="tm-map-overlay" role="region" aria-live="polite"></div>
+                <div id="tm-timeline-wrap" class="tm-timeline-wrap"></div>
+              </article>
             </div>
 
-            <!-- Right Panel: Selected Threat Details -->
-            <aside class="tm-panel tm-details-panel" aria-label="Selected threat incident details">
-              <h3>Threat Details</h3>
-              <div id="tm-details-body">
-                <p class="card-subtitle">Select any map marker, fallback tile, or recent report row to inspect threat details.</p>
+            <!-- Right Intelligence Rail: Target Focus + 3 Ranked Leaderboards -->
+            <aside class="tm-v2-rail" aria-label="Target focus and live rankings">
+              <div class="tm-panel tm-v2-focus-panel">
+                <h3 class="tm-v2-rail-title">TARGET FOCUS</h3>
+                <div id="tm-details-body">
+                  <p class="card-subtitle">Select any country region on the Threat Heatmap to inspect specific advisories and intelligence reports.</p>
+                </div>
+              </div>
+
+              <div class="tm-panel tm-v2-rank-panel tm-rank-teal">
+                <h3 class="tm-v2-rail-title tm-title-teal">TOP AFFECTED VENDORS</h3>
+                <div id="tm-top-vendors"></div>
+              </div>
+
+              <div class="tm-panel tm-v2-rank-panel tm-rank-magenta">
+                <h3 class="tm-v2-rail-title tm-title-magenta">TOP REGIONS (VENDOR HQ)</h3>
+                <div id="tm-top-regions"></div>
+              </div>
+
+              <div class="tm-panel tm-v2-rank-panel tm-rank-violet">
+                <h3 class="tm-v2-rail-title tm-title-violet">TOP THREAT CATEGORIES</h3>
+                <div id="tm-top-cats"></div>
               </div>
             </aside>
           </div>
 
-          <article class="card tm-timeline-card">
-            <div class="card-header">
-              <div>
-                <h3>Event Timeline (Yearly)</h3>
-                <p id="tm-timeline-sub" class="card-subtitle">Real CISA KEV + Feodo Tracker yearly distribution (sync live feeds to populate).</p>
-              </div>
-              <span id="tm-timeline-total" class="badge badge-neutral">0 events</span>
+          <!-- Secondary Filters & Legend Strip -->
+          <div class="card tm-v2-subfilters">
+            <div class="tm-field">
+              <label for="tm-filter-category">Category</label>
+              <select id="tm-filter-category">
+                <option value="all">All Categories</option>
+                <option value="Phishing">Phishing</option>
+                <option value="Malware">Malware</option>
+                <option value="Ransomware">Ransomware</option>
+                <option value="Suspicious domains">Suspicious domains</option>
+                <option value="Data breaches">Data breaches</option>
+                <option value="Online scams">Online scams</option>
+                <option value="DDoS attacks">DDoS attacks</option>
+              </select>
             </div>
-            <div id="tm-timeline-wrap" class="tm-timeline-wrap"></div>
-          </article>
-
-          <div class="tm-rankings-grid">
-            <article class="card">
-              <div class="card-header">
-                <h3>Top Affected Vendors</h3>
-                <span class="badge badge-neutral">CISA KEV</span>
+            <div class="tm-field">
+              <label for="tm-filter-severity">Severity</label>
+              <select id="tm-filter-severity">
+                <option value="all">All Severities</option>
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+            <div class="tm-field">
+              <label for="tm-filter-verified">Verification</label>
+              <select id="tm-filter-verified">
+                <option value="all">All Records</option>
+                <option value="verified">Verified Only</option>
+                <option value="unverified">Unverified / Demo</option>
+              </select>
+            </div>
+            <div class="tm-v2-subfilter-actions">
+              <button id="tm-reset-btn" class="btn btn-ghost btn-sm" type="button">Reset Filters</button>
+              <div class="tm-v2-mini-legend" aria-label="Marker severity legend">
+                <span><span class="tm-swatch tm-swatch-LOW"></span> LOW</span>
+                <span><span class="tm-swatch tm-swatch-MEDIUM"></span> MED</span>
+                <span><span class="tm-swatch tm-swatch-HIGH"></span> HIGH</span>
+                <span><span class="tm-swatch tm-swatch-CRITICAL"></span> CRIT</span>
               </div>
-              <div id="tm-top-vendors"></div>
-            </article>
-            <article class="card">
-              <div class="card-header">
-                <h3>Top Regions (Vendor HQ)</h3>
-                <span class="badge badge-neutral">Approx</span>
-              </div>
-              <div id="tm-top-regions"></div>
-            </article>
-            <article class="card">
-              <div class="card-header">
-                <h3>Top Threat Categories</h3>
-                <span class="badge badge-neutral">Live Mix</span>
-              </div>
-              <div id="tm-top-cats"></div>
-            </article>
+            </div>
           </div>
 
           <div class="tm-stats-grid">
             <article class="card">
-              <div class="card-header">
-                <h3>Threats by Category</h3>
-              </div>
+              <div class="card-header"><h3>Threats by Category</h3></div>
               <div id="tm-category-bars"></div>
             </article>
             <article class="card">
-              <div class="card-header">
-                <h3>Threats by Severity</h3>
-              </div>
+              <div class="card-header"><h3>Threats by Severity</h3></div>
               <div id="tm-severity-bars"></div>
             </article>
           </div>
 
           <div class="tm-stats-grid">
             <article class="card">
-              <div class="card-header">
-                <h3>Country-Wise Incident Summary</h3>
-              </div>
+              <div class="card-header"><h3>Country-Wise Incident Summary</h3></div>
               <div class="table-wrap">
                 <table class="data-table">
                   <thead>
-                    <tr>
-                      <th>Country</th>
-                      <th>Reports</th>
-                      <th>Max Severity</th>
-                      <th>Top Category</th>
-                    </tr>
+                    <tr><th>Country</th><th>Reports</th><th>Max Severity</th><th>Top Category</th></tr>
                   </thead>
                   <tbody id="tm-countries-tbody">
                     <tr><td colspan="4" class="empty-cell">No country summaries for current mode/filters.</td></tr>
@@ -1402,21 +1404,12 @@
                 </table>
               </div>
             </article>
-
             <article class="card">
-              <div class="card-header">
-                <h3>Recent Threat Reports</h3>
-              </div>
+              <div class="card-header"><h3>Recent Threat Reports</h3></div>
               <div class="table-wrap">
                 <table class="data-table tm-table-clickable">
                   <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>Country</th>
-                      <th>Category</th>
-                      <th>Severity</th>
-                      <th>Reported (UTC)</th>
-                    </tr>
+                    <tr><th>ID</th><th>Country</th><th>Category</th><th>Severity</th><th>Reported (UTC)</th></tr>
                   </thead>
                   <tbody id="tm-recent-tbody">
                     <tr><td colspan="5" class="empty-cell">No threat reports available in this mode.</td></tr>
@@ -1922,7 +1915,7 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="/frontend/network_bg.js?v=12.0.0"></script>
   <script src="/frontend/i18n.js?v=14.0.0"></script>
-  <script src="/frontend/script.js?v=12.0.0"></script>
+  <script src="/frontend/script.js?v=16.3.0"></script>
   <script src="/frontend/v2_modules.js?v=12.0.0"></script>
   <script src="/frontend/nextlevel.js?v=12.0.0"></script>
   <script src="/frontend/v3_modules.js?v=12.0.0"></script>
