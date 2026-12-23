@@ -379,6 +379,21 @@
             </div>
           </div>
 
+          <article id="overview-global-live-card" class="card mb-18">
+            <div class="card-header history-header">
+              <div>
+                <h2>Real-Time Global Threat Database</h2>
+                <p class="card-subtitle" id="overview-live-sub">Live public intelligence from CISA KEV Catalog &amp; abuse.ch Feodo Tracker (raw IPs discarded).</p>
+              </div>
+              <div class="chart-inline-actions">
+                <button id="overview-sync-live-btn" class="btn btn-primary btn-sm" type="button">Sync Live Feeds</button>
+                <button class="btn btn-ghost btn-sm" data-jump="threat-map" type="button">Open Threat Map</button>
+              </div>
+            </div>
+            <div id="overview-live-kpis" class="ml-metrics-grid"></div>
+            <div id="overview-live-feeds-strip" class="source-strip mt-10"></div>
+          </article>
+
           <article id="soc-heatmap-card" class="card mb-18 chart-card">
             <div class="card-header">
               <div><h2>Real-Data Threat Activity Heatmap</h2><p class="card-subtitle">Daily scan density by channel from SQLite telemetry (zero simulated counts)</p></div>
@@ -1915,7 +1930,7 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
   <script src="/frontend/network_bg.js?v=12.0.0"></script>
   <script src="/frontend/i18n.js?v=14.0.0"></script>
-  <script src="/frontend/script.js?v=16.3.0"></script>
+  <script src="/frontend/script.js?v=16.4.0"></script>
   <script src="/frontend/v2_modules.js?v=12.0.0"></script>
   <script src="/frontend/nextlevel.js?v=12.0.0"></script>
   <script src="/frontend/v3_modules.js?v=12.0.0"></script>

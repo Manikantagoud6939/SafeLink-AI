@@ -538,14 +538,57 @@
   // Dashboard & Interactive Charts
   function redrawOverviewCharts() {
     if (!lastDashboardData) return;
-    activityHitPoints = drawActivityLineChartOn("activity-line-chart", lastDashboardData.activity_series || []);
-    donutHitSegments = drawDonutChartOn("risk-donut-chart", "donut-legend", [
-      { label: t("risk_low") + " (0-30)", value: lastDashboardData.low_risk_count ?? 0, color: "#4ADE80" },
-      { label: t("tier_suspicious") + " (31-60)", value: lastDashboardData.medium_risk_count ?? 0, color: "#FACC15" },
-      { label: t("tier_high") + " (61-100)", value: lastDashboardData.high_risk_count ?? 0, color: "#F87171" },
-    ], "Total Scans");
-    dashCategoryHits = drawCategoryChartOn("dashboard-category-chart", lastDashboardData.top_categories || []);
-    channelHitBars = drawChannelBarChartOn("channel-bar-chart", lastDashboardData.channel_breakdown || {});
+    const liveOk = Boolean(lastLiveTelemetry && lastLiveTelemetry.live_feed_connected);
+    const hasPersonal = Number(lastDashboardData.total_analyses || 0) > 0;
+
+    if (!(lastDashboardData.activity_series || []).length && liveOk && (lastLiveTelemetry.timeline || []).length) {
+      activityHitPoints = drawActivityLineChartOn(
+        "activity-line-chart",
+        lastLiveTelemetry.timeline.map((t) => ({ date: String(t.year), total: Number(t.count || 0), threats: Number(t.count || 0) }))
+      );
+    } else {
+      activityHitPoints = drawActivityLineChartOn("activity-line-chart", lastDashboardData.activity_series || []);
+    }
+
+    if (!hasPersonal && liveOk) {
+      const rw = Number(lastLiveTelemetry.ransomware_linked || 0);
+      const totalEv = Number(lastLiveTelemetry.recorded_events || 0);
+      const feodoCnt = (lastLiveTelemetry.feeds || []).reduce(
+        (acc, f) => acc + (String(f.name || "").includes("Feodo") ? Number(f.count || 0) : 0),
+        0
+      );
+      const otherCve = Math.max(0, totalEv - rw - feodoCnt);
+      donutHitSegments = drawDonutChartOn("risk-donut-chart", "donut-legend", [
+        { label: "Exploited CVEs", value: otherCve, color: "#FACC15" },
+        { label: "Ransomware-Linked", value: rw, color: "#F87171" },
+        { label: "Botnet C2 (Feodo)", value: feodoCnt, color: "#22D3EE" },
+      ], "Global Live");
+    } else {
+      donutHitSegments = drawDonutChartOn("risk-donut-chart", "donut-legend", [
+        { label: t("risk_low") + " (0-30)", value: lastDashboardData.low_risk_count ?? 0, color: "#4ADE80" },
+        { label: t("tier_suspicious") + " (31-60)", value: lastDashboardData.medium_risk_count ?? 0, color: "#FACC15" },
+        { label: t("tier_high") + " (61-100)", value: lastDashboardData.high_risk_count ?? 0, color: "#F87171" },
+      ], "Total Scans");
+    }
+
+    if (!(lastDashboardData.top_categories || []).length && liveOk && (lastLiveTelemetry.top_categories || []).length) {
+      dashCategoryHits = drawCategoryChartOn("dashboard-category-chart", lastLiveTelemetry.top_categories);
+    } else {
+      dashCategoryHits = drawCategoryChartOn("dashboard-category-chart", lastDashboardData.top_categories || []);
+    }
+
+    if (!hasPersonal && liveOk && (lastLiveTelemetry.top_countries || []).length) {
+      const regBd = {};
+      const regMeta = lastLiveTelemetry.top_countries.slice(0, 6).map((c) => {
+        const k = String(c.country || "Other").slice(0, 6);
+        regBd[k] = { low: 0, medium: 0, high: Number(c.count || 0) };
+        return { key: k, label: k };
+      });
+      channelHitBars = drawChannelBarChartOn("channel-bar-chart", regBd, regMeta);
+    } else {
+      channelHitBars = drawChannelBarChartOn("channel-bar-chart", lastDashboardData.channel_breakdown || {});
+    }
+
     if (currentView === "analytics" && lastAnalyticsData) redrawAnalyticsCharts();
   }
 
@@ -573,8 +616,21 @@
 
   async function loadDashboard() {
     try {
-      const data = await apiRequest("/api/dashboard");
+      const [data, initialTelem] = await Promise.all([
+        apiRequest("/api/dashboard"),
+        apiRequest("/api/threat-map/telemetry"),
+      ]);
+      let telem = initialTelem;
+      if (!telem || !telem.live_feed_connected) {
+        try {
+          telem = await apiRequest("/api/threat-map/telemetry?sync=true");
+        } catch (_) {
+          // Remain graceful if offline
+        }
+      }
+      lastLiveTelemetry = telem || null;
       lastDashboardData = data;
+      renderLiveFeedBlock("overview-live-kpis", "overview-live-feeds-strip", "overview-live-sub", telem);
       setText("kpi-urls-scanned", data.urls_scanned_count ?? 0);
       setText("kpi-total-meta", "All-channel telemetry: " + String(data.total_analyses ?? 0) + " scans");
       setText("kpi-safe-urls", data.safe_urls_count ?? 0);
@@ -2534,6 +2590,7 @@
     if ($("reports-days-filter")) $("reports-days-filter").addEventListener("change", loadReports);
     if ($("analytics-sync-live-btn")) $("analytics-sync-live-btn").addEventListener("click", () => syncLiveFeedsFromView("analytics-sync-live-btn", loadAnalytics));
     if ($("reports-sync-live-btn")) $("reports-sync-live-btn").addEventListener("click", () => syncLiveFeedsFromView("reports-sync-live-btn", loadReports));
+    if ($("overview-sync-live-btn")) $("overview-sync-live-btn").addEventListener("click", () => syncLiveFeedsFromView("overview-sync-live-btn", loadDashboard));
 
     // Bind Chart Interactive Hover Tooltips
     bindCanvasTooltip("activity-line-chart", "activity-tooltip", (x, y) => {
