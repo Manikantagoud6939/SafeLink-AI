@@ -6,10 +6,13 @@
   <meta name="theme-color" content="#080D1B" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>SafeLink AI — Your Digital World. Protected by AI.</title>
+  <title>SafeLink AI — Intelligent Protection. Safer Digital Life.</title>
   <link rel="icon" type="image/svg+xml" href="/static/safelink-logo.svg" />
-  <link rel="stylesheet" href="/frontend/style.css?v=8.1.0" />
-  <link rel="stylesheet" href="/frontend/nextlevel.css?v=8.1.0" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/frontend/style.css?v=10.0.0" />
+  <link rel="stylesheet" href="/frontend/nextlevel.css?v=10.0.0" />
+  <link rel="stylesheet" href="/frontend/v3.css?v=10.0.0" />
+  <link rel="stylesheet" href="/frontend/hybrid_premium.css?v=10.0.0" />
 </head>
 <body>
   <div id="boot-loader" class="boot-loader" aria-hidden="true">
@@ -27,7 +30,7 @@
         <img src="/static/safelink-logo.svg" alt="SafeLink AI Shield Logo" class="brand-logo" />
         <div class="brand-text">
           <span class="brand-title">SafeLink AI</span>
-          <span class="brand-subtitle" data-i18n="app_subtitle">Your Digital World. Protected by AI.</span>
+          <span class="brand-subtitle" data-i18n="app_subtitle">Intelligent Protection. Safer Digital Life.</span>
         </div>
         <button id="collapse-sidebar-btn" class="icon-btn desktop-only" type="button" title="Collapse navigation" aria-label="Collapse navigation sidebar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
@@ -79,6 +82,21 @@
           <span class="nav-label" data-i18n="nav_domain">Domain Intelligence</span>
         </button>
 
+        <button class="nav-item" data-view="email-auth" type="button" title="Email Authentication">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span class="nav-label" data-i18n="nav_email_auth">Email Authentication</span>
+        </button>
+
+        <button class="nav-item" data-view="upi" type="button" title="UPI Scam Detection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <span class="nav-label" data-i18n="nav_upi">UPI Scam Detection</span>
+        </button>
+
+        <button class="nav-item" data-view="job-lottery" type="button" title="Job &amp; Lottery Scams">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span class="nav-label" data-i18n="nav_job_lottery">Job &amp; Lottery Scams</span>
+        </button>
+
         <button class="nav-item" data-view="analytics" type="button" title="Threat Intelligence">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
           <span class="nav-label" data-i18n="nav_analytics">Threat Intelligence</span>
@@ -125,21 +143,6 @@
 
       <div class="sidebar-section-label" data-i18n="nav_group_intel">Advanced &amp; Governance</div>
       <nav class="nav-list">
-        <button class="nav-item" data-view="email-auth" type="button" title="Email Authentication">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span class="nav-label" data-i18n="nav_email_auth">Email Authentication</span>
-        </button>
-
-        <button class="nav-item" data-view="upi" type="button" title="UPI Scam Detection">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-          <span class="nav-label" data-i18n="nav_upi">UPI Scam Detection</span>
-        </button>
-
-        <button class="nav-item" data-view="job-lottery" type="button" title="Job &amp; Lottery Scams">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-          <span class="nav-label" data-i18n="nav_job_lottery">Job &amp; Lottery Scams</span>
-        </button>
-
         <button class="nav-item" data-view="feedback" type="button" title="Feedback">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span class="nav-label" data-i18n="nav_feedback">Feedback</span>
@@ -153,6 +156,46 @@
         <button class="nav-item" data-view="help" type="button" title="Help &amp; Support">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
           <span class="nav-label" data-i18n="nav_help">Help &amp; Support</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label" data-i18n="nav_group_v3">Enterprise SOC 3.0</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-view="threat-graph" type="button" title="Threat Relationship Graph">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 7.5 11 15.5M15.5 7.5 13 15.5M8.5 6h7"/></svg>
+          <span class="nav-label" data-i18n="nav_threat_graph">Threat Relationship Graph</span>
+        </button>
+        <button class="nav-item" data-view="brand-protection" type="button" title="Brand Protection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+          <span class="nav-label" data-i18n="nav_brand_protection">Brand Protection</span>
+        </button>
+        <button class="nav-item" data-view="incident-response" type="button" title="Incident Response">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="nav-label" data-i18n="nav_incident_response">Incident Response</span>
+        </button>
+        <button class="nav-item" data-view="security-health" type="button" title="Security Health Score">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span class="nav-label" data-i18n="nav_security_health">Security Health Score</span>
+        </button>
+        <button class="nav-item" data-view="alerts" type="button" title="Smart Alert Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nav-label" data-i18n="nav_alerts">Smart Alert Center</span>
+        </button>
+        <button class="nav-item" data-view="evidence-locker" type="button" title="Evidence Locker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 15h6"/></svg>
+          <span class="nav-label" data-i18n="nav_evidence_locker">Evidence Locker</span>
+        </button>
+        <button class="nav-item" data-view="compare" type="button" title="Scan Comparison">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          <span class="nav-label" data-i18n="nav_compare">Scan Comparison</span>
+        </button>
+        <button class="nav-item" data-view="integrations" type="button" title="Integration Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M9 6h6a2 2 0 0 1 2 2v7M6 9v6a2 2 0 0 0 2 2h7"/></svg>
+          <span class="nav-label" data-i18n="nav_integrations">Integration Center</span>
+        </button>
+        <button class="nav-item" data-view="xai-studio" type="button" title="Explainable AI Studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+          <span class="nav-label" data-i18n="nav_xai_studio">Explainable AI Studio</span>
         </button>
       </nav>
 
@@ -234,6 +277,7 @@
             </div>
           </div>
 
+          <button id="pwa-install-btn" class="btn btn-ghost btn-sm" type="button" hidden>Install App</button>
           <button id="quick-scan-btn" class="btn btn-primary btn-sm" type="button" data-i18n="btn_new_scan">+ New Scan</button>
         </div>
       </header>
@@ -251,7 +295,7 @@
           <div class="hero-welcome-card">
             <div class="hero-welcome-copy">
               <div class="hero-eyebrow"><span class="pulse-dot"></span> <span id="hero-engine-badge">AI/ML + Heuristic Defense Online</span></div>
-              <span class="hero-tagline" data-i18n="hero_tagline">SafeLink AI &bull; Your Digital World. Protected by AI.</span>
+              <span class="hero-tagline" data-i18n="hero_tagline">SafeLink AI &bull; Intelligent Protection. Safer Digital Life.</span>
               <h2 class="hero-title" data-i18n="hero_welcome">Stay Ahead of Every Digital Threat</h2>
               <p class="hero-subtitle" data-i18n="hero_subtitle">Intelligent AI-powered protection against phishing, scams and malicious links.</p>
               <div class="hero-quick-actions">
@@ -322,6 +366,28 @@
             </article>
           </div>
 
+          <div class="soc-toolbar">
+            <span class="card-subtitle">SOC Workspace Layout (saved locally):</span>
+            <div class="soc-toggle-group">
+              <label class="soc-chip-toggle"><input id="soc-opt-radar" type="checkbox" checked /> 3D Radar</label>
+              <label class="soc-chip-toggle"><input id="soc-opt-heatmap" type="checkbox" checked /> Threat Heatmap</label>
+              <label class="soc-chip-toggle"><input id="soc-opt-charts" type="checkbox" checked /> Distribution Charts</label>
+              <label class="soc-chip-toggle"><input id="soc-opt-alerts" type="checkbox" checked /> Alerts Feed</label>
+            </div>
+          </div>
+
+          <article id="soc-heatmap-card" class="card mb-18 chart-card">
+            <div class="card-header">
+              <div><h2>Real-Data Threat Activity Heatmap</h2><p class="card-subtitle">Daily scan density by channel from SQLite telemetry (zero simulated counts)</p></div>
+              <select id="soc-heatmap-days" class="lang-select-compact" aria-label="Heatmap day window">
+                <option value="7">Last 7 Days</option>
+                <option value="14">Last 14 Days</option>
+                <option value="30">Last 30 Days</option>
+              </select>
+            </div>
+            <div id="soc-heatmap-body" class="soc-heatmap-wrap"></div>
+          </article>
+
           <article class="card mb-18 chart-card">
             <div class="card-header">
               <div><h2 data-i18n="chart_activity_title">Threat Detection Activity</h2><p class="card-subtitle">Daily scans vs. detected threats observed from SQLite telemetry (hover points for details)</p></div>
@@ -336,7 +402,7 @@
             </div>
           </article>
 
-          <div class="charts-grid">
+          <div id="soc-charts-primary" class="charts-grid">
             <article class="card chart-card">
               <div class="card-header">
                 <div><h2 data-i18n="chart_dist_title">Safe vs. Malicious Distribution</h2><p class="card-subtitle">Low/Safe/Unverified (0-30), Suspicious (31-60), High/Critical (61-100)</p></div>
@@ -363,7 +429,7 @@
             </article>
           </div>
 
-          <div class="charts-grid mb-18">
+          <div id="soc-alerts-row" class="charts-grid mb-18">
             <article class="card chart-card">
               <div class="card-header">
                 <div><h2 data-i18n="chart_channel_title">Scans by Channel</h2><p class="card-subtitle">URL, Email, SMS, and QR telemetry distribution</p></div>
@@ -722,6 +788,20 @@
                 <tbody id="reports-threats-tbody"><tr><td colspan="5" class="empty-cell">No flagged findings in the selected reporting window.</td></tr></tbody>
               </table>
             </div>
+          </article>
+
+          <article class="card report-paper-shell">
+            <div class="card-header no-print">
+              <div>
+                <h2>Light Professional Report Preview</h2>
+                <p class="card-subtitle">White-paper executive view designed for printing, judging, and formal documentation (no raw private message included)</p>
+              </div>
+              <div class="filter-group">
+                <button id="rp-print-btn" class="btn btn-ghost btn-sm" type="button">Print / Save View</button>
+                <button id="rp-download-single-pdf-btn" class="btn btn-primary btn-sm" type="button">Download Scan PDF</button>
+              </div>
+            </div>
+            <div id="report-paper-preview"></div>
           </article>
         </section>
 
@@ -1307,6 +1387,256 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
             </article>
           </div>
         </section>
+
+        <!-- SAFELINK 3.0 — ENTERPRISE SOC VIEWS -->
+        <section id="view-threat-graph" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2>Single-Investigation Threat Relationship Graph</h2><p class="card-subtitle">Connects sender, URLs, registered domains, brand references, keywords, and triggered evidence — zero links fabricated across unrelated scans.</p></div>
+              <button id="graph-load-last-btn" class="btn btn-ghost btn-sm" type="button">Use Last Scan</button>
+            </div>
+            <div class="v3-grid-2">
+              <div class="form-group">
+                <label for="graph-type-select">Channel</label>
+                <select id="graph-type-select" class="input-field">
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                  <option value="url">URL</option>
+                  <option value="domain">Domain</option>
+                  <option value="call">Call Transcript</option>
+                  <option value="upi">UPI</option>
+                  <option value="job_lottery">Job / Lottery</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="graph-sender-input">Sender (optional, email only)</label>
+                <input id="graph-sender-input" type="text" class="input-field" placeholder="alert@example-security.xyz" />
+              </div>
+            </div>
+            <div class="form-group mt-10">
+              <label for="graph-content-input">Content or URL</label>
+              <textarea id="graph-content-input" class="input-field" rows="3" placeholder="Paste suspicious email, SMS, or URL to build its real evidence graph..."></textarea>
+            </div>
+            <div class="form-actions mt-10">
+              <button id="graph-build-btn" class="btn btn-primary btn-sm" type="button">Build Investigation Graph</button>
+            </div>
+          </article>
+          <div class="graph-stage-grid">
+            <article class="card">
+              <p id="threat-graph-meta" class="card-subtitle">Run a scan above or click Use Last Scan to inspect entity connections.</p>
+              <div class="graph-canvas-wrap mt-10">
+                <svg id="threat-graph-svg" class="threat-graph-svg" viewBox="0 0 740 420" role="img" aria-label="Interactive threat relationship graph"></svg>
+              </div>
+              <div class="graph-legend">
+                <span><i class="graph-legend-dot dot-classification"></i>Classification</span>
+                <span><i class="graph-legend-dot dot-sender"></i>Sender</span>
+                <span><i class="graph-legend-dot dot-url"></i>URL</span>
+                <span><i class="graph-legend-dot dot-domain"></i>Domain</span>
+                <span><i class="graph-legend-dot dot-brand"></i>Brand</span>
+                <span><i class="graph-legend-dot dot-keyword"></i>Keyword</span>
+                <span><i class="graph-legend-dot dot-evidence"></i>Evidence</span>
+              </div>
+            </article>
+            <article class="card">
+              <h3>Selected Node Evidence</h3>
+              <div id="graph-node-inspector" class="spec-list mt-10">
+                <p class="card-subtitle">Select any node in the graph to inspect its real evidence.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-brand-protection" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2>Brand Impersonation &amp; Lookalike Detector</h2><p class="card-subtitle">Offline character-substitution, subdomain spoofing, Levenshtein typosquatting &amp; Punycode/IDN homograph checks.</p></div>
+              <button id="brand-sample-btn" class="btn btn-ghost btn-sm" type="button">Load Lookalike Sample</button>
+            </div>
+            <div class="v3-grid-2">
+              <div class="form-group">
+                <label for="brand-input">Suspicious URL or Domain</label>
+                <input id="brand-input" type="text" class="input-field" placeholder="https://onlinesb1-kyc-update.xyz/login" />
+              </div>
+              <div class="form-group">
+                <label for="brand-custom-input">Custom Brand Names (optional, comma-separated)</label>
+                <input id="brand-custom-input" type="text" class="input-field" placeholder="contoso, mycompany" />
+              </div>
+            </div>
+            <div class="form-actions mt-10">
+              <button id="brand-check-btn" class="btn btn-primary btn-sm" type="button">Inspect Brand Similarity</button>
+            </div>
+          </article>
+          <article id="brand-result-box" class="card mb-18">
+            <p class="card-subtitle">Submit any domain or URL above. Similarity alone does NOT prove fraud — zero DNS or HTTP calls are made.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h3>Configured Reference Brand Catalog</h3><p class="card-subtitle">Official reference domains compared offline</p></div></div>
+            <div id="brand-catalog-list" class="v3-grid-3"></div>
+          </article>
+        </section>
+
+        <section id="view-incident-response" class="view">
+          <article class="card">
+            <div class="card-header">
+              <div><h2>Guided Incident Response Playbooks</h2><p class="card-subtitle">Practical step-by-step checklists saved locally. SafeLink never contacts banks, police, or external agencies automatically.</p></div>
+            </div>
+            <div class="ir-tabs" role="tablist">
+              <button class="btn btn-ghost btn-sm ir-tab active" data-ir="email" type="button">1. Suspicious Email</button>
+              <button class="btn btn-ghost btn-sm ir-tab" data-ir="link" type="button">2. Link Clicked</button>
+              <button class="btn btn-ghost btn-sm ir-tab" data-ir="creds" type="button">3. OTP / Password Shared</button>
+              <button class="btn btn-ghost btn-sm ir-tab" data-ir="upi" type="button">4. UPI Payment Scam</button>
+              <button class="btn btn-ghost btn-sm ir-tab" data-ir="account" type="button">5. Account Compromise</button>
+            </div>
+            <div id="ir-playbook-body"></div>
+          </article>
+        </section>
+
+        <section id="view-security-health" class="view">
+          <article class="card mb-18">
+            <div class="health-score-hero">
+              <div class="health-ring" aria-label="Security Awareness Health Score">
+                <strong id="health-score-val">0</strong>
+                <span>/ 100</span>
+              </div>
+              <div>
+                <h2 id="health-score-tier">Getting Started</h2>
+                <p class="card-subtitle"><strong>Calculation formula:</strong> 40% Safety Checklist (8 items) + 40% Quiz Best Score (5 questions) + 20% Lessons Read (5 lessons).</p>
+                <div class="safety-callout mt-10">Honesty notice: This is a self-reported <strong>cybersecurity awareness score</strong> — NOT an actual device, OS, or account security audit.</div>
+              </div>
+            </div>
+            <div id="health-breakdown-box" class="v3-grid-3 mt-10"></div>
+          </article>
+          <div class="v3-grid-2">
+            <article class="card">
+              <h3>Concise Safety Lessons</h3>
+              <p class="card-subtitle">Read and check off each lesson to update your awareness score.</p>
+              <div id="health-lessons-box" class="ir-step-list mt-10"></div>
+            </article>
+            <article class="card">
+              <h3>Personalized Recommendations</h3>
+              <div id="health-recs-box" class="spec-list mt-10"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="view-alerts" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2>Smart Alert Center</h2><p class="card-subtitle">Local-only alerts from high-risk scans, API checks &amp; ML status — zero external emails/SMS sent without configuration.</p></div>
+              <div class="chart-inline-actions">
+                <button id="alerts-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+                <button id="alerts-mark-all-read" class="btn btn-primary btn-sm" type="button">Mark All Read</button>
+              </div>
+            </div>
+            <div class="soc-toolbar">
+              <div class="soc-toggle-group">
+                <button class="btn btn-ghost btn-sm" data-alert-filter="all" type="button">All</button>
+                <button class="btn btn-ghost btn-sm" data-alert-filter="unread" type="button">Unread</button>
+                <button class="btn btn-ghost btn-sm" data-alert-filter="high" type="button">High / Critical</button>
+              </div>
+              <div class="soc-toggle-group">
+                <label class="soc-chip-toggle"><input id="pref-al-high" type="checkbox" checked /> High-Risk Scans</label>
+                <label class="soc-chip-toggle"><input id="pref-al-report" type="checkbox" checked /> Reports</label>
+                <label class="soc-chip-toggle"><input id="pref-al-api" type="checkbox" checked /> API Warnings</label>
+                <label class="soc-chip-toggle"><input id="pref-al-model" type="checkbox" checked /> Model Warnings</label>
+              </div>
+            </div>
+            <div id="smart-alerts-list"></div>
+          </article>
+        </section>
+
+        <section id="view-evidence-locker" class="view">
+          <article class="card">
+            <div class="card-header">
+              <div><h2>Digital Evidence Locker</h2><p class="card-subtitle">Stores anonymized investigation summaries &amp; selected indicators in SQLite. Original private messages are NEVER saved.</p></div>
+              <div class="chart-inline-actions">
+                <input id="evidence-search-input" type="search" class="lang-select-compact" placeholder="Filter ref / tag..." aria-label="Filter evidence locker" />
+                <button id="evidence-save-last-btn" class="btn btn-primary btn-sm" type="button">Save Last Scan</button>
+                <button id="evidence-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              </div>
+            </div>
+            <div class="v3-table-wrap mt-10">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Ref ID</th><th>Channel</th><th>Risk</th><th>Summary &amp; Tags</th><th>Created (UTC)</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="evidence-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="view-compare" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2>Scan Comparison Tool</h2><p class="card-subtitle">Compare two real stored SQLite analyses side-by-side to track score delta, categories &amp; recommendations.</p></div>
+              <button id="compare-refresh-btn" class="btn btn-ghost btn-sm" type="button">Refresh Scans</button>
+            </div>
+            <div class="v3-grid-2">
+              <div class="form-group">
+                <label for="compare-select-a">Baseline Scan (A)</label>
+                <select id="compare-select-a" class="input-field"></select>
+              </div>
+              <div class="form-group">
+                <label for="compare-select-b">Comparison Scan (B)</label>
+                <select id="compare-select-b" class="input-field"></select>
+              </div>
+            </div>
+            <div class="form-actions mt-10">
+              <button id="compare-run-btn" class="btn btn-primary btn-sm" type="button">Compare Selected Scans</button>
+            </div>
+          </article>
+          <article id="compare-result-box" class="card">
+            <p class="card-subtitle">Choose two existing scans above and click Compare Selected Scans.</p>
+          </article>
+        </section>
+
+        <section id="view-integrations" class="view">
+          <article class="card">
+            <div class="card-header">
+              <div><h2>Integration Control Center</h2><p class="card-subtitle">Live status verified by real checks: Connected, Disconnected, Not configured, Error, or Experimental.</p></div>
+              <button id="integrations-refresh-btn" class="btn btn-primary btn-sm" type="button">Re-Run Health Checks</button>
+            </div>
+            <div id="integrations-health-grid" class="v3-grid-2 mt-10"></div>
+            <p id="integrations-honesty-note" class="card-subtitle mt-10"></p>
+          </article>
+        </section>
+
+        <section id="view-xai-studio" class="view">
+          <article class="card mb-18">
+            <div class="card-header">
+              <div><h2>Explainable AI Studio</h2><p class="card-subtitle">Inspect true calibrated linear model feature contributions (coef × value) strictly separated from heuristic rules.</p></div>
+              <button id="xai-sample-btn" class="btn btn-ghost btn-sm" type="button">Load Phishing Sample</button>
+            </div>
+            <div class="v3-grid-2">
+              <div class="form-group">
+                <label for="xai-channel-select">Channel</label>
+                <select id="xai-channel-select" class="input-field">
+                  <option value="email">Email</option>
+                  <option value="sms">SMS</option>
+                  <option value="url">URL</option>
+                  <option value="call">Call Transcript</option>
+                  <option value="upi">UPI</option>
+                  <option value="job_lottery">Job / Lottery</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="xai-sender-input">Sender (optional)</label>
+                <input id="xai-sender-input" type="text" class="input-field" placeholder="support@micros0ft-verify.xyz" />
+              </div>
+            </div>
+            <div class="form-group mt-10">
+              <label for="xai-content-input">Message or URL</label>
+              <textarea id="xai-content-input" class="input-field" rows="3" placeholder="Enter text or URL to inspect real ML contributions vs rule-based findings..."></textarea>
+            </div>
+            <div class="form-actions mt-10">
+              <button id="xai-run-btn" class="btn btn-primary btn-sm" type="button">Explain Decision</button>
+            </div>
+          </article>
+          <article id="xai-result-box" class="card">
+            <p class="card-subtitle">No fake feature weights: contributions come straight from the loaded calibrated logistic regression pipeline.</p>
+          </article>
+        </section>
       </main>
     </div>
   </div>
@@ -1396,11 +1726,17 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
     </form>
   </div>
 
+  <div id="pwa-update-banner" class="pwa-banner" hidden>
+    <span>A new version of SafeLink AI is available.</span>
+    <button id="pwa-reload-btn" class="btn btn-primary btn-sm" type="button">Reload</button>
+  </div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
-  <script src="/frontend/network_bg.js?v=8.1.0"></script>
-  <script src="/frontend/i18n.js?v=8.1.0"></script>
-  <script src="/frontend/script.js?v=8.1.0"></script>
-  <script src="/frontend/v2_modules.js?v=8.1.0"></script>
-  <script src="/frontend/nextlevel.js?v=8.1.0"></script>
+  <script src="/frontend/network_bg.js?v=9.0.0"></script>
+  <script src="/frontend/i18n.js?v=9.0.0"></script>
+  <script src="/frontend/script.js?v=9.0.0"></script>
+  <script src="/frontend/v2_modules.js?v=9.0.0"></script>
+  <script src="/frontend/nextlevel.js?v=9.0.0"></script>
+  <script src="/frontend/v3_modules.js?v=10.0.0"></script>
+  <script src="/frontend/hybrid_premium.js?v=10.0.0"></script>
 </body>
 </html>

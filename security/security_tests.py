@@ -177,8 +177,11 @@ class TestSafeLinkSecurity(unittest.TestCase):
     def test_frontend_js_avoids_unsafe_innerhtml(self) -> None:
         targets = [
             Path(settings.FRONTEND_DIR) / name
-            for name in ("script.js", "i18n.js", "v2_modules.js", "network_bg.js", "nextlevel.js")
-        ] + [Path(settings.PRESENTATION_SITE_DIR) / "script.js"]
+            for name in ("script.js", "i18n.js", "v2_modules.js", "network_bg.js", "nextlevel.js", "v3_modules.js", "hybrid_premium.js")
+        ] + [
+            Path(settings.PRESENTATION_SITE_DIR) / "script.js",
+            Path(settings.STATIC_DIR) / "sw.js",
+        ]
         for js_path in targets:
             js_text = js_path.read_text(encoding="utf-8")
             self.assertIsNone(

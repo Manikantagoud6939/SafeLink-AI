@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, StrictStr
 
 from backend.analyzer import ThreatAnalyzerService
+from backend.api_v3 import build_v3_router
 from backend.database import DatabaseManager
 from backend.incident_reporter import build_incident_report
 from backend.pdf_export import (
@@ -208,7 +209,7 @@ def create_app(
         allow_origins=settings.ALLOWED_ORIGINS,
         allow_origin_regex=(
             r"^https?://(127\.0\.0\.1|localhost|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|"
-            r"172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^.]+\.ngrok-free\.(app|dev))(:\d+)?$"
+            r"172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[^.]+\.trycloudflare\.com)(:\d+)?$"
         ),
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE"],
@@ -879,6 +880,8 @@ def create_app(
             "raw_private_messages_included": False,
             "items": rows,
         }
+
+    app.include_router(build_v3_router())
 
     return app
 

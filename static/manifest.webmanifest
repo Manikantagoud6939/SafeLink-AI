@@ -1,0 +1,20 @@
+{
+  "name": "SafeLink AI — Enterprise Cybersecurity Platform",
+  "short_name": "SafeLink AI",
+  "description": "Privacy-first AI/ML phishing, scam, URL, QR, UPI, and brand impersonation detection platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080D1B",
+  "theme_color": "#080D1B",
+  "orientation": "any",
+  "categories": ["security", "utilities", "education"],
+  "icons": [
+    {
+      "src": "/static/safelink-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

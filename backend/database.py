@@ -137,6 +137,24 @@ class DatabaseManager:
                 "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('store_history', '1')"
             )
 
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS evidence_locker (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    evidence_ref TEXT NOT NULL UNIQUE,
+                    analysis_id INTEGER,
+                    channel TEXT NOT NULL,
+                    risk_score INTEGER NOT NULL,
+                    severity_tier TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    selected_evidence_json TEXT NOT NULL DEFAULT '[]',
+                    tags_json TEXT NOT NULL DEFAULT '[]',
+                    raw_message_stored INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
     def get_store_history_enabled(self) -> bool:
         with self._connect() as conn:
             row = conn.execute(
@@ -642,6 +660,173 @@ class DatabaseManager:
             "raw_private_submissions_exposed": False,
             "auto_retrain_enabled": False,
         }
+
+    def get_scan_by_id(self, record_id: int) -> dict | None:
+        """Fetch one anonymized scan record by ID for comparison or inspection."""
+        rid = int(record_id)
+        if rid < 1 or rid > 9_223_372_036_854_775_807:
+            return None
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id, analysis_type, risk_score, risk_level, severity_tier, prediction,
+                       summary, indicator_count, categories_json, urls_count, engine_mode,
+                       analysis_source, content_fingerprint, created_at
+                FROM analysis_history
+                WHERE id = ?
+                """,
+                (rid,),
+            ).fetchone()
+        if not row:
+            return None
+        item = dict(row)
+        try:
+            item["categories"] = json.loads(item.pop("categories_json", "[]"))
+        except json.JSONDecodeError:
+            item["categories"] = []
+        return item
+
+    def get_heatmap_matrix(self, days: int = 7) -> dict:
+        """Return real scan density grouped by UTC date and channel (zero fabricated data)."""
+        safe_days = max(1, min(30, int(days)))
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=safe_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT substr(created_at, 1, 10) AS scan_date,
+                       analysis_type,
+                       COUNT(*) AS total,
+                       COALESCE(SUM(CASE WHEN risk_level = 'High Risk' THEN 1 ELSE 0 END), 0) AS high_cnt
+                FROM analysis_history
+                WHERE created_at >= ?
+                GROUP BY substr(created_at, 1, 10), analysis_type
+                ORDER BY scan_date ASC
+                """,
+                (cutoff,),
+            ).fetchall()
+        dates = sorted({str(r["scan_date"]) for r in rows})
+        channels = sorted({str(r["analysis_type"]) for r in rows})
+        cells = [
+            {
+                "date": str(r["scan_date"]),
+                "channel": str(r["analysis_type"]),
+                "total": int(r["total"]),
+                "high_risk": int(r["high_cnt"]),
+            }
+            for r in rows
+        ]
+        return {"days": safe_days, "dates": dates, "channels": channels, "cells": cells}
+
+    def save_evidence_item(
+        self,
+        evidence_ref: str,
+        channel: str,
+        risk_score: int,
+        severity_tier: str,
+        summary: str,
+        selected_evidence: list[dict],
+        tags: list[str],
+        analysis_id: int | None = None,
+    ) -> dict:
+        """Persist privacy-safe investigation evidence WITHOUT raw private messages."""
+        created_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        safe_summary = redact_sensitive_text(summary or "", max_length=320)
+        safe_ev: list[dict] = []
+        for item in (selected_evidence or [])[:20]:
+            if isinstance(item, dict):
+                safe_ev.append(
+                    {
+                        "category": redact_sensitive_text(str(item.get("category", "Signal")), max_length=60),
+                        "title": redact_sensitive_text(str(item.get("title", "Indicator")), max_length=140),
+                        "severity": str(item.get("severity", "medium"))[:20],
+                        "score_impact": int(item.get("score_impact", 0) or 0),
+                    }
+                )
+        safe_tags = [
+            redact_sensitive_text(str(t).strip(), max_length=32)
+            for t in (tags or [])[:8]
+            if str(t).strip()
+        ]
+        safe_aid = int(analysis_id) if analysis_id is not None and 1 <= int(analysis_id) <= 9_223_372_036_854_775_807 else None
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO evidence_locker (
+                    evidence_ref, analysis_id, channel, risk_score, severity_tier,
+                    summary, selected_evidence_json, tags_json, raw_message_stored, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+                """,
+                (
+                    evidence_ref,
+                    safe_aid,
+                    channel.lower()[:32],
+                    max(0, min(100, int(risk_score))),
+                    severity_tier[:40],
+                    safe_summary,
+                    json.dumps(safe_ev),
+                    json.dumps(safe_tags),
+                    created_at,
+                ),
+            )
+            eid = int(cur.lastrowid or 0)
+        return {
+            "id": eid,
+            "evidence_ref": evidence_ref,
+            "analysis_id": safe_aid,
+            "channel": channel.lower()[:32],
+            "risk_score": max(0, min(100, int(risk_score))),
+            "severity_tier": severity_tier[:40],
+            "summary": safe_summary,
+            "selected_evidence": safe_ev,
+            "tags": safe_tags,
+            "raw_message_stored": False,
+            "created_at": created_at,
+        }
+
+    def list_evidence_items(self, limit: int = 100, search: str | None = None) -> list[dict]:
+        safe_limit = max(1, min(200, int(limit)))
+        params: list[object] = []
+        where_sql = ""
+        if search and search.strip():
+            term = f"%{search.strip()}%"
+            where_sql = "WHERE (LOWER(evidence_ref) LIKE LOWER(?) OR LOWER(summary) LIKE LOWER(?) OR LOWER(tags_json) LIKE LOWER(?) OR LOWER(channel) LIKE LOWER(?))"
+            params.extend([term, term, term, term])
+        params.append(safe_limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT id, evidence_ref, analysis_id, channel, risk_score, severity_tier,
+                       summary, selected_evidence_json, tags_json, raw_message_stored, created_at
+                FROM evidence_locker
+                {where_sql}
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+        out = []
+        for r in rows:
+            item = dict(r)
+            try:
+                item["selected_evidence"] = json.loads(item.pop("selected_evidence_json", "[]"))
+            except json.JSONDecodeError:
+                item["selected_evidence"] = []
+            try:
+                item["tags"] = json.loads(item.pop("tags_json", "[]"))
+            except json.JSONDecodeError:
+                item["tags"] = []
+            item["raw_message_stored"] = False
+            out.append(item)
+        return out
+
+    def delete_evidence_item(self, evidence_id: int) -> bool:
+        rid = int(evidence_id)
+        if rid < 1 or rid > 9_223_372_036_854_775_807:
+            return False
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM evidence_locker WHERE id = ?", (rid,))
+            return cur.rowcount > 0
 
     def check_connection(self) -> bool:
         """Verify SQLite database connectivity."""

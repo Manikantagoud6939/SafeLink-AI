@@ -12,6 +12,17 @@ $env:SAFELINK_HOST = "0.0.0.0"
 $env:SAFELINK_PORT = "8000"
 $env:SAFELINK_TRUST_PROXY = "true"
 
+$TunnelLog = Join-Path $ProjectDir "cloudflared_tunnel.log"
+
+function Get-CloudflaredExe {
+    $candidates = @(
+        (Get-Command "cloudflared" -ErrorAction SilentlyContinue).Source,
+        "C:\Program Files (x86)\cloudflared\cloudflared.exe",
+        "C:\Program Files\cloudflared\cloudflared.exe"
+    )
+    return $candidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+
 function Test-Port8000 {
     return [bool](netstat -ano | Select-String ":8000\s+.*LISTENING")
 }
@@ -25,12 +36,13 @@ function Test-LocalHealth {
     }
 }
 
-function Get-NgrokUrl {
+function Get-CloudflareUrl {
+    if (-not (Test-Path $TunnelLog)) { return $null }
     try {
-        $t = Invoke-RestMethod -Uri "http://127.0.0.1:4040/api/tunnels" -TimeoutSec 3
-        $https = $t.tunnels | Where-Object { $_.proto -eq "https" } | Select-Object -First 1
-        if ($https) { return $https.public_url }
-        if ($t.tunnels -and $t.tunnels.Count -gt 0) { return $t.tunnels[0].public_url }
+        $content = Get-Content $TunnelLog -Raw -ErrorAction SilentlyContinue
+        if ($content -match "https://[a-z0-9-]+\.trycloudflare\.com") {
+            return $Matches[0]
+        }
     } catch {
         return $null
     }
@@ -47,17 +59,19 @@ function Start-Backend {
 }
 
 function Start-Tunnel {
-    $existing = Get-Process -Name "ngrok" -ErrorAction SilentlyContinue
+    $existing = Get-Process -Name "cloudflared" -ErrorAction SilentlyContinue
     if ($existing) {
-        Write-Host "[OK] ngrok tunnel is already running." -ForegroundColor Green
+        Write-Host "[OK] Cloudflare Tunnel is already running." -ForegroundColor Green
         return $null
     }
-    if (-not (Get-Command "ngrok" -ErrorAction SilentlyContinue)) {
-        Write-Host "[WARN] ngrok not found in PATH; running local-only mode." -ForegroundColor Yellow
+    $exe = Get-CloudflaredExe
+    if (-not $exe) {
+        Write-Host "[WARN] cloudflared not found; install via 'winget install --id Cloudflare.cloudflared'." -ForegroundColor Yellow
         return $null
     }
-    Write-Host "[START] Launching ngrok HTTPS tunnel on port 8000..." -ForegroundColor Cyan
-    return Start-Process -FilePath "ngrok" -ArgumentList @("http", "8000") -WorkingDirectory $ProjectDir -WindowStyle Minimized -PassThru
+    if (Test-Path $TunnelLog) { Remove-Item $TunnelLog -Force -ErrorAction SilentlyContinue }
+    Write-Host "[START] Launching Cloudflare Quick Tunnel (free HTTPS, no warning page)..." -ForegroundColor Cyan
+    return Start-Process -FilePath $exe -ArgumentList @("tunnel", "--url", "http://127.0.0.1:8000", "--protocol", "http2", "--edge-ip-version", "4", "--logfile", $TunnelLog) -WorkingDirectory $ProjectDir -WindowStyle Minimized -PassThru
 }
 
 function Wait-UntilHealthy {
@@ -70,17 +84,28 @@ function Wait-UntilHealthy {
     return $false
 }
 
+function Wait-ForCloudflareUrl {
+    param([int]$TimeoutSeconds = 25)
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        $u = Get-CloudflareUrl
+        if ($u) { return $u }
+        Start-Sleep -Seconds 1
+    }
+    return $null
+}
+
 function Show-Urls {
-    $publicUrl = Get-NgrokUrl
+    $publicUrl = Get-CloudflareUrl
     Write-Host ""
     Write-Host "=== SafeLink AI Live URLs ===" -ForegroundColor Cyan
     Write-Host "  Dashboard (Local):        http://127.0.0.1:8000/"
     Write-Host "  Presentation (Local):     http://127.0.0.1:8000/presentation"
     if ($publicUrl) {
-        Write-Host "  Dashboard (Public HTTPS): $publicUrl/" -ForegroundColor Green
-        Write-Host "  Presentation (Public):    $publicUrl/presentation" -ForegroundColor Green
+        Write-Host "  Dashboard (Cloudflare):   $publicUrl/" -ForegroundColor Green
+        Write-Host "  Presentation (Cloudflare):$publicUrl/presentation" -ForegroundColor Green
     } else {
-        Write-Host "  Public HTTPS:             (ngrok tunnel starting or not configured)" -ForegroundColor Yellow
+        Write-Host "  Cloudflare Public URL:    (starting or not running)" -ForegroundColor Yellow
     }
     Write-Host ""
 }
@@ -100,7 +125,7 @@ if (-not (Wait-UntilHealthy -TimeoutSeconds 60)) {
 }
 
 $null = Start-Tunnel
-Start-Sleep -Seconds 3
+$null = Wait-ForCloudflareUrl -TimeoutSeconds 25
 Show-Urls
 
 if (-not $NoBrowser) {
@@ -116,10 +141,12 @@ if ($Watch) {
             $null = Start-Backend
             $null = Wait-UntilHealthy -TimeoutSeconds 60
         }
-        if (-not (Get-Process -Name "ngrok" -ErrorAction SilentlyContinue)) {
-            if (Get-Command "ngrok" -ErrorAction SilentlyContinue) {
-                Write-Host "[RESTART] ngrok stopped — restarting..." -ForegroundColor Yellow
+        if (-not (Get-Process -Name "cloudflared" -ErrorAction SilentlyContinue)) {
+            if (Get-CloudflaredExe) {
+                Write-Host "[RESTART] Cloudflare Tunnel stopped — restarting..." -ForegroundColor Yellow
                 $null = Start-Tunnel
+                $newUrl = Wait-ForCloudflareUrl -TimeoutSeconds 25
+                if ($newUrl) { Write-Host "[NEW URL] $newUrl/" -ForegroundColor Green }
             }
         }
     }

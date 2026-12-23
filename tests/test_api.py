@@ -224,12 +224,12 @@ class TestSafeLinkAPI(unittest.TestCase):
 
         cors_res = self.client.get(
             "/api/health",
-            headers={"Origin": "https://demo-session.ngrok-free.dev"},
+            headers={"Origin": "https://demo-session.trycloudflare.com"},
         )
         self.assertEqual(cors_res.status_code, 200)
         self.assertEqual(
             cors_res.headers.get("access-control-allow-origin"),
-            "https://demo-session.ngrok-free.dev",
+            "https://demo-session.trycloudflare.com",
         )
 
         # Unverified low-risk URL must NOT increment safe_urls_count and must store severity_tier='Unverified'

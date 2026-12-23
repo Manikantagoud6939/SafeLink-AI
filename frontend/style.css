@@ -3,28 +3,29 @@
 :root {
   --bg-deep: #080D1B;
   --bg-main: #080D1B;
-  --bg-surface: rgba(16, 26, 53, 0.78);
-  --bg-elevated: rgba(20, 32, 66, 0.92);
-  --bg-popover: #0B1226;
-  --bg-input: rgba(8, 13, 27, 0.82);
-  --bg-sidebar: rgba(10, 16, 34, 0.94);
-  --bg-topbar: rgba(10, 16, 34, 0.86);
-  --border-subtle: rgba(148, 163, 184, 0.16);
-  --border-accent: rgba(0, 217, 255, 0.44);
+  --bg-secondary: #101A32;
+  --bg-surface: rgba(20, 33, 61, 0.84);
+  --bg-elevated: #14213D;
+  --bg-popover: #0E172E;
+  --bg-input: rgba(8, 13, 27, 0.88);
+  --bg-sidebar: rgba(16, 26, 50, 0.96);
+  --bg-topbar: rgba(16, 26, 50, 0.88);
+  --border-subtle: rgba(165, 178, 204, 0.17);
+  --border-accent: rgba(0, 217, 255, 0.46);
 
   --text-primary: #F5F7FF;
-  --text-secondary: #A6B4D0;
-  --text-muted: #7081A3;
+  --text-secondary: #A5B2CC;
+  --text-muted: #7F90B2;
 
-  --ms-blue: #367BFF;
-  --ms-blue-hover: #4C8DFF;
+  --ms-blue: #397BFF;
+  --ms-blue-hover: #538EFF;
   --accent-cyan: #00D9FF;
-  --accent-purple: #8857FF;
+  --accent-purple: #8757FF;
   --accent-magenta: #D64DFF;
   --accent-indigo: #6366F1;
 
-  --grad-brand: linear-gradient(135deg, #367BFF 0%, #8857FF 55%, #D64DFF 100%);
-  --grad-cyan: linear-gradient(135deg, #00D9FF 0%, #367BFF 55%, #8857FF 100%);
+  --grad-brand: linear-gradient(135deg, #397BFF 0%, #8757FF 54%, #D64DFF 100%);
+  --grad-cyan: linear-gradient(135deg, #00D9FF 0%, #397BFF 52%, #8757FF 100%);
   --grad-safe: linear-gradient(135deg, #18D99A 0%, #00D9FF 100%);
 
   --risk-low: #18D99A;

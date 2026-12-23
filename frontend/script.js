@@ -74,6 +74,15 @@
     investigation: ["title_investigation", "sub_investigation"],
     "safety-center": ["title_safety_center", "sub_safety_center"],
     training: ["title_training", "sub_training"],
+    "threat-graph": ["title_threat_graph", "sub_threat_graph"],
+    "brand-protection": ["title_brand_protection", "sub_brand_protection"],
+    "incident-response": ["title_incident_response", "sub_incident_response"],
+    "security-health": ["title_security_health", "sub_security_health"],
+    alerts: ["title_alerts", "sub_alerts"],
+    "evidence-locker": ["title_evidence_locker", "sub_evidence_locker"],
+    compare: ["title_compare", "sub_compare"],
+    integrations: ["title_integrations", "sub_integrations"],
+    "xai-studio": ["title_xai_studio", "sub_xai_studio"],
   };
 
   const SAMPLE_PRESETS = {
@@ -319,6 +328,8 @@
     if (viewName === "help") loadHelpSupport();
     if (viewName === "admin" && window.SafeLinkV2) window.SafeLinkV2.loadAdminDashboard();
     if (window.SafeLinkNext && window.SafeLinkNext.onViewChange) window.SafeLinkNext.onViewChange(viewName);
+    if (window.SafeLinkV3 && window.SafeLinkV3.onViewChange) window.SafeLinkV3.onViewChange(viewName);
+    if (window.SafeLinkHybrid && window.SafeLinkHybrid.onViewChange) window.SafeLinkHybrid.onViewChange(viewName);
   }
 
   function openSidebar() {
@@ -361,24 +372,35 @@
     }
 
     const stages = [
-      "1. Initialising security engine",
-      "2. Analysing submitted content",
-      "3. Detecting suspicious keywords",
-      "4. Checking URLs and domains",
-      "5. Running AI/ML detection",
-      "6. Calculating threat score",
-      "7. Generating security report",
+      "1. Input validation",
+      "2. Text and content analysis",
+      "3. Suspicious keyword identification",
+      "4. URL extraction",
+      "5. Domain intelligence checks",
+      "6. ML model evaluation",
+      "7. Risk score calculation",
+      "8. Result generation",
     ];
 
-    const card = createEl("article", "card skeleton-card");
+    const card = createEl("article", "card skeleton-card hp-ai-scanner");
+    const particles = createEl("div", "hp-scan-particles");
+    particles.setAttribute("aria-hidden", "true");
+    ["hp-p1", "hp-p2", "hp-p3", "hp-p4"].forEach((pCls) => particles.appendChild(createEl("span", `hp-particle ${pCls}`)));
+    card.appendChild(particles);
+
     const consoleGrid = createEl("div", "ai-scan-console");
 
     const ringWrap = createEl("div", "ai-scan-ring-wrap");
     ringWrap.setAttribute("aria-hidden", "true");
+    ringWrap.appendChild(createEl("div", "hp-radar-beam"));
     ringWrap.appendChild(createEl("div", "ai-ring ai-ring-outer"));
     ringWrap.appendChild(createEl("div", "ai-ring ai-ring-mid"));
     ringWrap.appendChild(createEl("div", "ai-ring ai-ring-inner"));
-    ringWrap.appendChild(createEl("span", "ai-scan-core-pct", "AI SCAN"));
+    const shieldImg = document.createElement("img");
+    shieldImg.src = "/static/safelink-logo.svg";
+    shieldImg.alt = "";
+    shieldImg.className = "hp-scanner-shield";
+    ringWrap.appendChild(shieldImg);
 
     const right = createEl("div");
     const sweepLbl = createEl("div", "scan-sweep-label", statusText || stages[0] + "...");
@@ -537,6 +559,9 @@
       setText("kpi-safe-urls", data.safe_urls_count ?? 0);
       setText("kpi-phishing", data.phishing_detected ?? 0);
       setText("kpi-high-msgs", data.high_risk_messages_count ?? 0);
+      if (window.SafeLinkHybrid && window.SafeLinkHybrid.animateDashboardKpis) {
+        window.SafeLinkHybrid.animateDashboardKpis(data);
+      }
       setText(
         "kpi-high-meta",
         "High: " + String(data.high_risk_count ?? 0) + " • Critical: " + String(data.critical_risk_count ?? 0)
@@ -1409,6 +1434,12 @@
     if (window.SafeLinkNext && window.SafeLinkNext.recordResult) {
       window.SafeLinkNext.recordResult(result, originalText);
     }
+    if (window.SafeLinkV3 && window.SafeLinkV3.recordResult) {
+      window.SafeLinkV3.recordResult(result, originalText);
+    }
+    if (window.SafeLinkHybrid && window.SafeLinkHybrid.recordResult) {
+      window.SafeLinkHybrid.recordResult(result);
+    }
     const wrapper = createEl("div");
     const hero = createEl("div", "result-hero-grid");
     const sevCls = severityClass(result.severity_tier || result.risk_level, result.risk_score);
@@ -1570,6 +1601,11 @@
     summaryCard.appendChild(createEl("div", "disclaimer-box", result.disclaimer));
     if (window.SafeLinkV2 && window.SafeLinkV2.buildResultActionsBar) {
       summaryCard.appendChild(window.SafeLinkV2.buildResultActionsBar(result, originalText));
+    }
+    if (window.SafeLinkV3 && window.SafeLinkV3.buildSaveEvidenceButton) {
+      const evRow = createEl("div", "form-actions mt-10");
+      evRow.appendChild(window.SafeLinkV3.buildSaveEvidenceButton(result));
+      summaryCard.appendChild(evRow);
     }
     hero.appendChild(summaryCard);
     wrapper.appendChild(hero);
@@ -2361,6 +2397,20 @@
         showToast,
         switchView,
         getLang: () => currentLang,
+      });
+    }
+    if (window.SafeLinkV3 && window.SafeLinkV3.init) {
+      window.SafeLinkV3.init({
+        apiRequest,
+        showToast,
+        switchView,
+        getLang: () => currentLang,
+      });
+    }
+    if (window.SafeLinkHybrid && window.SafeLinkHybrid.init) {
+      window.SafeLinkHybrid.init({
+        showToast,
+        switchView,
       });
     }
     checkHealth();
