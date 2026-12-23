@@ -196,8 +196,8 @@
 }
 .tm-map-stage {
   position: relative;
-  min-height: 490px;
-  max-height: 760px;
+  min-height: 420px;
+  max-height: 560px;
   border-radius: 14px;
   border: 1px solid #333333;
   background: #0B0B0B;
@@ -279,17 +279,17 @@
 .tm-vector-stage {
   position: relative;
   flex: 1 1 auto;
-  min-height: 430px;
+  min-height: 360px;
   width: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 45%, #121212 0%, #080808 100%);
+  background: radial-gradient(circle at 50% 42%, #10142A 0%, #070814 100%);
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 .tm-vector-stage.is-dragging { cursor: grabbing; }
 [data-theme="light"] .tm-vector-stage {
-  background: radial-gradient(circle at 50% 45%, #F0F0F0 0%, #E2E2E2 100%);
+  background: radial-gradient(circle at 50% 42%, #F1F5F9 0%, #E2E8F0 100%);
 }
 .tm-vector-svg {
   width: 100%;
@@ -297,30 +297,70 @@
   display: block;
 }
 .tm-vec-grid {
-  stroke: rgba(255, 255, 255, 0.06);
+  stroke: rgba(148, 163, 184, 0.06);
   stroke-width: 0.6;
   fill: none;
 }
 .tm-vec-equator {
-  stroke: rgba(255, 255, 255, 0.14);
+  stroke: rgba(148, 163, 184, 0.14);
   stroke-width: 0.8;
   stroke-dasharray: 4 4;
   fill: none;
 }
-[data-theme="light"] .tm-vec-grid { stroke: rgba(0, 0, 0, 0.07); }
-[data-theme="light"] .tm-vec-equator { stroke: rgba(0, 0, 0, 0.18); }
-.tm-vec-land {
-  fill: #1D1D1D;
-  stroke: #404040;
-  stroke-width: 0.8;
-  transition: fill 0.15s ease;
+[data-theme="light"] .tm-vec-grid { stroke: rgba(15, 23, 42, 0.07); }
+[data-theme="light"] .tm-vec-equator { stroke: rgba(15, 23, 42, 0.18); }
+.tm-vec-country {
+  stroke: rgba(10, 12, 24, 0.85);
+  stroke-width: 0.55;
+  cursor: pointer;
+  transition: fill 0.18s ease, stroke 0.18s ease, filter 0.18s ease;
 }
-.tm-vec-land:hover { fill: #262626; }
-[data-theme="light"] .tm-vec-land {
-  fill: #FFFFFF;
-  stroke: #9CA3AF;
+.tm-vec-country:hover {
+  stroke: #FFFFFF;
+  stroke-width: 1.05;
+  filter: brightness(1.18);
 }
-[data-theme="light"] .tm-vec-land:hover { fill: #F5F5F5; }
+.tm-vec-country.is-selected {
+  stroke: #22D3EE;
+  stroke-width: 1.4;
+}
+[data-theme="light"] .tm-vec-country {
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 0.6;
+}
+[data-theme="light"] .tm-vec-country:hover {
+  stroke: #0F172A;
+  stroke-width: 1.1;
+}
+.tm-heat-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(8, 10, 20, 0.88);
+  border: 1px solid #2A304A;
+  color: #CBD5E1;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  z-index: 9;
+  pointer-events: none;
+}
+.tm-heat-bar {
+  width: 74px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1E2438 0%, #4A233A 35%, #8E1F47 68%, #FF1E56 100%);
+}
+[data-theme="light"] .tm-heat-legend {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #CBD5E1;
+  color: #1E293B;
+}
 .tm-vec-label {
   fill: rgba(255, 255, 255, 0.22);
   font-size: 11px;
@@ -714,20 +754,21 @@
 }
 .tm-tl-line {
   fill: none;
-  stroke: #E5E5E5;
-  stroke-width: 2.2;
+  stroke: #22D3EE;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.55));
 }
 .tm-tl-area {
   fill: url(#tmTlGrad);
 }
 .tm-tl-dot {
-  fill: #FFFFFF;
-  stroke: #080808;
+  fill: #22D3EE;
+  stroke: #080A14;
   stroke-width: 1.5;
 }
-[data-theme="light"] .tm-tl-grid { stroke: rgba(0, 0, 0, 0.08); }
-[data-theme="light"] .tm-tl-line { stroke: #111111; }
-[data-theme="light"] .tm-tl-dot { fill: #111111; stroke: #FFFFFF; }
+[data-theme="light"] .tm-tl-grid { stroke: rgba(15, 23, 42, 0.08); }
+[data-theme="light"] .tm-tl-line { stroke: #0284C7; filter: none; }
+[data-theme="light"] .tm-tl-dot { fill: #0284C7; stroke: #FFFFFF; }
 
 /* Ranked Telemetry Panels (Top Vendors / Regions / Categories) */
 .tm-rankings-grid {

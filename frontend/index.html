@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/frontend/v3.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/hybrid_premium.css?v=12.0.0" />
   <link rel="stylesheet" href="/frontend/monochrome.css?v=12.0.0" />
-  <link rel="stylesheet" href="/frontend/threat_map.css?v=14.0.0" />
+  <link rel="stylesheet" href="/frontend/threat_map.css?v=15.0.1" />
 </head>
 <body>
   <div id="boot-loader" class="boot-loader" aria-hidden="true">
@@ -122,7 +122,7 @@
 
       <div class="sidebar-section-label" data-i18n="nav_group_labs">Intelligence &amp; Learning</div>
       <nav class="nav-list">
-        <button class="nav-item" data-view="threat-map" type="button" title="Global Threat Map (Simulated)">
+        <button class="nav-item" data-view="threat-map" type="button" title="Global Threat Map">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           <span class="nav-label" data-i18n="nav_threat_map">Global Threat Map</span>
         </button>
@@ -318,8 +318,9 @@
           <div id="sys-status-bar" class="sys-status-bar mb-18" role="status" aria-live="polite">
             <span class="sys-status-item"><span class="status-dot" id="sys-dot-api"></span><strong data-i18n="sys_status_system">System Status:</strong> <span id="sys-posture-text">Checking...</span></span>
             <span class="sys-status-item"><strong data-i18n="sys_status_ai">AI Engine:</strong> <span id="sys-ai-text">Initializing...</span></span>
-            <span class="sys-status-item"><strong data-i18n="sys_status_intel">Threat Intel:</strong> <span id="sys-intel-text">Offline Lexical Mode</span></span>
+            <span class="sys-status-item"><strong data-i18n="sys_status_intel">Threat Intel:</strong> <span id="sys-intel-text">Checking...</span></span>
             <span class="sys-status-item"><strong data-i18n="sys_status_privacy">Privacy:</strong> <span id="sys-privacy-text">No Raw Content Stored</span></span>
+            <span class="sys-status-item"><strong>Last Check:</strong> <span id="sys-checked-at">—</span></span>
           </div>
 
           <div class="kpi-grid kpi-grid-4">
@@ -1926,7 +1927,7 @@ Deduplicated Risk Scoring (0-30 Safe Allowlist / Unverified | 31-60 Suspicious |
   <script src="/frontend/nextlevel.js?v=12.0.0"></script>
   <script src="/frontend/v3_modules.js?v=12.0.0"></script>
   <script src="/frontend/hybrid_premium.js?v=12.0.0"></script>
-  <script src="/frontend/world_map_data.js?v=13.1.0"></script>
-  <script src="/frontend/threat_map.js?v=14.0.0"></script>
+  <script src="/frontend/world_map_data.js?v=15.0.0"></script>
+  <script src="/frontend/threat_map.js?v=15.0.1"></script>
 </body>
 </html>

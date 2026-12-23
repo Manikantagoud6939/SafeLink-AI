@@ -80,6 +80,45 @@ def deduplicate_reasons(reasons: list[dict]) -> tuple[list[dict], int]:
     return deduped, removed_impact
 
 
+CLASSIFICATION_THRESHOLDS = {
+    "VERIFIED SAFE": {"min": 0, "max": 30, "requires_trusted_or_complete_check": True},
+    "UNVERIFIED": {"min": 0, "max": 30, "reason": "Insufficient intelligence or unverified domain/headers"},
+    "SUSPICIOUS": {"min": 31, "max": 60},
+    "HIGH RISK": {"min": 61, "max": 84},
+    "CRITICAL": {"min": 85, "max": 100},
+}
+
+
+def map_canonical_classification(
+    score: int,
+    severity_tier: str,
+) -> str:
+    """Return canonical 5-tier classification guaranteed consistent with score and tier."""
+    clamped = max(0, min(100, int(score)))
+    if clamped >= 85:
+        return "CRITICAL"
+    if clamped >= 61:
+        return "HIGH RISK"
+    if clamped >= 31:
+        return "SUSPICIOUS"
+    if severity_tier == "Unverified":
+        return "UNVERIFIED"
+    return "VERIFIED SAFE"
+
+
+def build_primary_recommended_action(classification: str) -> str:
+    """Return one concise, classification-aligned recommended action."""
+    if classification == "CRITICAL":
+        return "Do NOT interact, click links, or share OTPs/PINs. Isolate affected accounts/devices and report immediately."
+    if classification == "HIGH RISK":
+        return "Avoid clicking links, downloading attachments, or replying. Verify through an official channel instead."
+    if classification == "SUSPICIOUS":
+        return "Pause and verify the sender, domain, or payment details independently before taking any action."
+    if classification == "UNVERIFIED":
+        return "External reputation or authentication data is unavailable. Treat as unverified and confirm independently."
+    return "No known suspicious indicators found, but no automated system guarantees absolute safety. Stay vigilant."
+
+
 def classify_risk_score(score: int) -> str:
     """Classify numeric 0-100 score per spec: 0-30 Low, 31-60 Medium, 61-100 High."""
     clamped = max(0, min(100, int(score)))
@@ -183,6 +222,38 @@ class ThreatIntelligenceService:
         ms_status = MicrosoftIntegrationManager.get_status()
         ml_loaded = self.ml_classifier.is_loaded
         ocr_caps = get_ocr_capabilities()
+        eval_report = self.ml_classifier.get_evaluation_report() if ml_loaded else {}
+        model_name = (
+            str(eval_report.get("model_name", "Calibrated Logistic Regression"))
+            if ml_loaded
+            else "Rule-Based Heuristic Engine"
+        )
+        model_version = (
+            str(eval_report.get("trained_at_utc", "local"))
+            if ml_loaded
+            else "rules-v2"
+        )
+        intel_configured = (
+            intel_cfg["google_safe_browsing_configured"] or intel_cfg["virustotal_configured"]
+        )
+        try:
+            from backend.live_threat_feeds import live_threat_feeds
+
+            feeds_live = bool(
+                live_threat_feeds.get_cached()
+                and live_threat_feeds.get_cached().get("live_feed_connected")
+            )
+        except Exception:
+            feeds_live = False
+
+        if ml_loaded:
+            ai_status = "Ready"
+        elif self.ml_classifier.load_error:
+            ai_status = "Rule-Based"
+        else:
+            ai_status = "Rule-Based"
+
+        intel_status = "Connected" if (intel_configured or feeds_live) else "Offline Lexical Mode"
         return {
             "engine_mode": "hybrid_ml_heuristic" if ml_loaded else "heuristic_fallback",
             "engine_label": (
@@ -190,14 +261,17 @@ class ThreatIntelligenceService:
                 if ml_loaded
                 else "Heuristic Fallback Engine (ML Model Unavailable)"
             ),
+            "ai_engine_status": ai_status,
+            "model_name": model_name,
+            "model_version": model_version,
+            "threat_intel_status": intel_status,
+            "live_threat_feeds_connected": feeds_live,
             "is_ml_model": ml_loaded,
             "ml_model_loaded": ml_loaded,
             "fallback_active": not ml_loaded,
             "ocr_available": ocr_caps["available"],
             "ocr_engine": ocr_caps["active_engine"],
-            "threat_intel_configured": (
-                intel_cfg["google_safe_browsing_configured"] or intel_cfg["virustotal_configured"]
-            ),
+            "threat_intel_configured": intel_configured,
             "azure_ai_configured": any(
                 s["id"] == "microsoft_azure" and s["configured"] for s in ms_status["services"]
             ),
@@ -665,20 +739,52 @@ class ThreatIntelligenceService:
 
         localized_recs = [translate_recommendation(rec, lang) for rec in raw_recs]
         status_info = self.get_engine_status()
+        canonical_classification = map_canonical_classification(final_score, severity_tier)
+        primary_action = build_primary_recommended_action(canonical_classification)
+
+        detection_mode_label = (
+            "hybrid"
+            if (use_ml and ml_res["ml_available"])
+            else "rule-based"
+        )
+        limitations = [
+            "No automated detection system can guarantee absolute safety or catch all zero-day phishing attacks.",
+        ]
+        if intel_res.get("status") != "checked":
+            limitations.append(
+                "External URL reputation APIs (Google Safe Browsing / VirusTotal) were not queried; offline lexical checks only."
+            )
+        if not ml_res["ml_available"]:
+            limitations.append("Calibrated ML model was unavailable or skipped; deterministic rule-based checks only.")
+        else:
+            limitations.append(
+                "ML benchmark uses a compact 208-sample synthetic/curated dataset (156 train / 52 test); evaluate on larger real-world feeds before production use."
+            )
+        if analysis_type in ("email_auth", "upi") and final_score == 0:
+            limitations.append("Missing authentication headers or payment context are treated as UNVERIFIED, not safe.")
+
+        suspicious_indicators = {
+            "keywords": [k.get("keyword", "") for k in highlights.get("highlighted_keywords", [])],
+            "urls": [u.get("defanged_url", "") for u in urls_analyzed if u.get("risk_score", 0) >= 31 or u.get("flags")],
+        }
 
         return {
             "analysis_type": analysis_type,
+            "scanner_type": analysis_type,
             "language": lang,
             "risk_score": final_score,
             "risk_level": risk_level,
             "risk_level_label": translate_risk_level(risk_level, lang),
             "severity_tier": severity_tier,
             "severity_tier_label": translate_severity_tier(severity_tier, lang),
+            "risk_classification": canonical_classification,
+            "classification_thresholds": CLASSIFICATION_THRESHOLDS,
             "prediction": prediction,
             "prediction_label": translate_prediction(prediction, lang),
             "model_confidence": model_confidence,
             "confidence_info": confidence_info,
             "detection_method": detection_method,
+            "detection_mode_label": detection_mode_label,
             "analysis_source": analysis_source,
             "deduplicated_overlap_count": 1 if removed_impact > 0 else 0,
             "ml_phishing_probability": ml_res.get("phishing_probability"),
@@ -687,14 +793,18 @@ class ThreatIntelligenceService:
             "ml_top_features": ml_res.get("top_features", []),
             "summary": build_localized_summary(analysis_type, risk_level, prediction, len(localized_reasons), lang),
             "reasons": localized_reasons,
+            "detection_reasons": localized_reasons,
             "evidence": localized_reasons,
+            "suspicious_indicators": suspicious_indicators,
+            "recommended_action": primary_action,
             "recommendations": localized_recs,
+            "analysis_limitations": limitations,
             "urls_analyzed": urls_analyzed,
             "highlights": highlights,
             "attachment_indicators": attachment_indicators or [],
             "sender_mismatch": sender_mismatch,
             "detected_input_language": detected_input_language,
-            "url_unverified": severity_tier == "Unverified",
+            "url_unverified": canonical_classification == "UNVERIFIED",
             "threat_intel": intel_res,
             "engine_mode": status_info["engine_mode"],
             "engine_label": status_info["engine_label"],

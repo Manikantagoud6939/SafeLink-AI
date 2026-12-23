@@ -477,41 +477,59 @@
     const dot = $("api-status-dot");
     const sysDot = $("sys-dot-api");
     const text = $("api-status-text");
+    setText("sys-posture-text", "Checking...");
+    setText("sys-ai-text", "Initializing...");
+    setText("sys-intel-text", "Checking...");
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
     try {
-      const data = await apiRequest("/api/health");
-      if (dot) dot.className = "status-dot online";
-      if (sysDot) sysDot.className = "status-dot online";
-      if (text) text.textContent = "API Online (" + (data.ml_model_loaded ? "ML Active" : "Fallback") + ")";
+      const resp = await fetch("/api/health", controller ? { signal: controller.signal } : undefined);
+      if (timeoutId) window.clearTimeout(timeoutId);
+      if (!resp.ok) throw new Error("Health HTTP " + resp.status);
+      const data = await resp.json();
+
+      const sysStatus = data.system_status || (data.status === "healthy" ? "Online" : "Degraded");
+      const dotClass = sysStatus === "Online" ? "status-dot online" : "status-dot degraded";
+      if (dot) dot.className = dotClass;
+      if (sysDot) sysDot.className = dotClass;
+      if (text) text.textContent = sysStatus + " (" + (data.ai_engine_status || (data.ml_model_loaded ? "Ready" : "Rule-Based")) + ")";
+
+      const modelShort = data.model_name ? String(data.model_name).split(" (")[0] : "Heuristic";
+      const aiLabel =
+        data.ai_engine_status === "Ready"
+          ? "Ready • " + modelShort
+          : (data.ai_engine_status || (data.ml_model_loaded ? "Ready" : "Rule-Based"));
       setText(
         "hero-engine-badge",
         data.ml_model_loaded
-          ? "AI/ML Calibrated Classifier + Heuristic Defense Online"
-          : "Heuristic Fallback Defense Online"
+          ? "AI Engine Ready • " + modelShort + " + Heuristic Defense"
+          : "Rule-Based Heuristic Defense Active"
       );
-      setText("sys-posture-text", "Online (FastAPI)");
-      setText("sys-ai-text", data.ml_model_loaded ? "Calibrated ML + Lexical" : "Heuristic Fallback");
+      setText("sys-posture-text", sysStatus);
+      setText("sys-ai-text", aiLabel);
+      setText("sys-intel-text", data.threat_intel_status || (data.threat_intel_configured ? "Connected" : "Offline Lexical Mode"));
+      setText("sys-checked-at", data.checked_at ? data.checked_at.replace("T", " ").slice(0, 19) + " UTC" : "Just now");
+
       try {
-        const [intStatus, privStatus] = await Promise.all([
-          apiRequest("/api/integrations/status"),
-          apiRequest("/api/privacy/settings"),
-        ]);
-        const ti = intStatus.threat_intelligence || {};
-        const tiEnabled = Boolean(ti.google_safe_browsing_configured || ti.virustotal_configured);
-        setText("sys-intel-text", tiEnabled ? "API Feeds Configured" : "Offline Lexical Only");
+        const privStatus = await apiRequest("/api/privacy/settings");
         setText(
           "sys-privacy-text",
           privStatus.store_history ? "Zero Raw Text • SQLite Summaries" : "In-Memory Only (Zero Storage)"
         );
       } catch (_) {
-        // Non-fatal metadata enrichment
+        // Non-fatal privacy label enrichment
       }
     } catch (_) {
+      if (timeoutId) window.clearTimeout(timeoutId);
       if (dot) dot.className = "status-dot offline";
       if (sysDot) sysDot.className = "status-dot offline";
-      if (text) text.textContent = "API Disconnected";
+      if (text) text.textContent = "Offline";
       setText("hero-engine-badge", "Backend Offline");
-      setText("sys-posture-text", "Disconnected");
+      setText("sys-posture-text", "Offline");
       setText("sys-ai-text", "Unavailable");
+      setText("sys-intel-text", "Unavailable");
+      setText("sys-checked-at", "Unreachable");
     }
   }
 
@@ -2422,6 +2440,11 @@
     }
     checkHealth();
     loadDashboard();
+
+    // Periodically refresh real-time system health every 60s while tab is visible
+    window.setInterval(() => {
+      if (!document.hidden) checkHealth();
+    }, 60000);
 
     let resizeTimer = null;
     window.addEventListener("resize", () => {

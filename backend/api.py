@@ -406,15 +406,39 @@ def create_app(
 
     @app.get("/api/health")
     async def health_check():
-        db_ok = app.state.db.check_connection()
+        from datetime import datetime, timezone
+
+        checked_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        db_ok = False
+        db_error = ""
+        try:
+            db_ok = bool(app.state.db.check_connection())
+        except Exception as exc:
+            db_error = type(exc).__name__
+
         engine_status = app.state.service.engine.get_engine_status()
+        ai_ok = engine_status.get("ai_engine_status") in ("Ready", "Rule-Based")
+        overall_ok = db_ok and ai_ok
+        system_status = "Online" if overall_ok else "Degraded"
+
         return {
-            "status": "healthy" if db_ok else "degraded",
+            "status": "healthy" if overall_ok else "degraded",
+            "system_status": system_status,
+            "checked_at": checked_at,
             "app_name": settings.APP_NAME,
             "version": settings.APP_VERSION,
             "database_connected": db_ok,
+            "database_error": db_error or None,
             "rate_limit_enabled": app.state.rate_limit_enabled,
             "rate_limit_per_minute": app.state.rate_limiter.max_requests,
+            "services": {
+                "api": "Online",
+                "database": "Online" if db_ok else "Unavailable",
+                "ml_classifier": engine_status.get("ai_engine_status", "Unavailable"),
+                "ocr_engine": "Ready" if engine_status.get("ocr_available") else "Unavailable",
+                "threat_intelligence": engine_status.get("threat_intel_status", "Offline Lexical Mode"),
+                "live_threat_feeds": "Connected" if engine_status.get("live_threat_feeds_connected") else "Not Synced",
+            },
             **engine_status,
         }
 

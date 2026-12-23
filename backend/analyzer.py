@@ -256,12 +256,19 @@ class ThreatAnalyzerService:
                 analysis_source=result.get("analysis_source", "local_offline"),
             )
             result["analysis_id"] = saved["id"]
+            result["scan_id"] = f"SL-{saved['id']}"
             result["analyzed_at"] = saved["created_at"]
+            result["scan_timestamp"] = saved["created_at"]
             result["stored_in_history"] = True
         else:
+            ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            short_hash = fingerprint.split(":", 1)[-1].split(" ", 1)[0][:8].upper()
             result["analysis_id"] = None
-            result["analyzed_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            result["scan_id"] = f"SL-MEM-{short_hash}"
+            result["analyzed_at"] = ts
+            result["scan_timestamp"] = ts
             result["stored_in_history"] = False
 
         result["stored_raw_content"] = False
+        result["privacy_note"] = "Raw message content and images are not stored in SQLite."
         return result

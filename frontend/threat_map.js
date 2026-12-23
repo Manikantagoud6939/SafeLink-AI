@@ -18,6 +18,8 @@
   let lastTelemetry = null;
   let isSyncingLive = false;
   let fallbackViewMode = "map"; // map | list
+  let showPinsOnHeatmap = false;
+  let selectedCountryName = "";
   let showSetupPopover = false;
   let vecZoom = 1;
   let vecPanX = 0;
@@ -211,31 +213,103 @@
   }
 
   function applyVecViewBox(svg) {
-    const vw = 1000 / vecZoom;
-    const vh = 500 / vecZoom;
-    const maxX = Math.max(0, 1000 - vw);
-    const maxY = Math.max(0, 500 - vh);
+    const world = window.SafeLinkWorldMapData;
+    const baseW = (world && world.width) || 1000;
+    const baseH = (world && world.height) || 480;
+    const vw = baseW / vecZoom;
+    const vh = baseH / vecZoom;
+    const maxX = Math.max(0, baseW - vw);
+    const maxY = Math.max(0, baseH - vh);
     vecPanX = Math.max(0, Math.min(maxX, vecPanX));
     vecPanY = Math.max(0, Math.min(maxY, vecPanY));
     svg.setAttribute("viewBox", `${vecPanX.toFixed(1)} ${vecPanY.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
   }
 
   function zoomVecAt(svg, nextZoom) {
+    const world = window.SafeLinkWorldMapData;
+    const baseW = (world && world.width) || 1000;
+    const baseH = (world && world.height) || 480;
     const clamped = Math.max(1, Math.min(6, nextZoom));
-    const oldW = 1000 / vecZoom;
-    const oldH = 500 / vecZoom;
+    const oldW = baseW / vecZoom;
+    const oldH = baseH / vecZoom;
     const cx = vecPanX + oldW / 2;
     const cy = vecPanY + oldH / 2;
     vecZoom = clamped;
-    vecPanX = cx - (1000 / vecZoom) / 2;
-    vecPanY = cy - (500 / vecZoom) / 2;
+    vecPanX = cx - (baseW / vecZoom) / 2;
+    vecPanY = cy - (baseH / vecZoom) / 2;
     applyVecViewBox(svg);
     renderVectorPins(svg);
+  }
+
+  function getCountryIntensityMap() {
+    const weights = {};
+    const addCount = (name, n) => {
+      if (!name || name === "Global") return;
+      weights[name] = (weights[name] || 0) + Number(n || 0);
+    };
+    if (currentMode === "live" && lastTelemetry && lastTelemetry.live_feed_connected && lastTelemetry.country_weights) {
+      Object.entries(lastTelemetry.country_weights).forEach(([k, v]) => addCount(k, v));
+    } else {
+      currentIncidents.forEach((item) => addCount(item.country, 1));
+    }
+    return weights;
+  }
+
+  function heatColorForCount(count, maxCount, isLight) {
+    if (!count || count <= 0) {
+      return isLight ? "#CBD5E1" : "#1E2438";
+    }
+    // Log-scaled intensity so both mid-tier countries (India/Germany/Taiwan) and top countries (US) pop clearly
+    const t = Math.min(1, Math.log1p(count) / Math.log1p(Math.max(maxCount, 1)));
+    if (isLight) {
+      if (t > 0.78) return "#E11D48";
+      if (t > 0.5) return "#BE123C";
+      if (t > 0.25) return "#9F1239";
+      return "#64748B";
+    }
+    if (t >= 0.85) return "#FF1E56"; // Peak hot crimson-pink (matches reference heatmap)
+    if (t >= 0.62) return "#B51F4B"; // High intensity crimson
+    if (t >= 0.42) return "#7E2242"; // Medium-high deep rose
+    if (t >= 0.22) return "#54233B"; // Medium plum
+    return "#3A2237";                // Low muted plum-slate
+  }
+
+  function selectCountryRegion(countryName, count) {
+    selectedCountryName = countryName || "";
+    const matching = currentIncidents.filter((i) => String(i.country || "").toLowerCase() === countryName.toLowerCase());
+    if (matching.length) {
+      selectIncident(matching[0], false);
+      const panel = $("tm-details-body");
+      if (panel) {
+        const hdr = el("div", "tm-detail-row");
+        hdr.appendChild(el("small", "", "Target Focus • Region Count"));
+        hdr.appendChild(el("p", "", `${countryName}: ${Number(count || matching.length).toLocaleString()} advisory/incident record(s) (${matching.length} mapped in current filter).`));
+        panel.prepend(hdr);
+      }
+    } else {
+      const panel = $("tm-details-body");
+      if (panel) {
+        panel.replaceChildren();
+        const r = el("div", "tm-detail-row");
+        r.appendChild(el("small", "", "Target Focus"));
+        r.appendChild(el("p", "", countryName));
+        panel.appendChild(r);
+        const c = el("div", "tm-detail-row");
+        c.appendChild(el("small", "", "Recorded Advisories"));
+        c.appendChild(el("p", "", count > 0 ? `${Number(count).toLocaleString()} (click Sync Live Feeds or adjust filters for details)` : "0 recorded advisories in current mode/filter."));
+        panel.appendChild(c);
+        panel.appendChild(el("p", "card-subtitle", "Attribution note: Region highlights reflect public vendor HQ or demo centroids — NOT attacker identity or physical attack origin."));
+      }
+    }
+    document.querySelectorAll(".tm-vec-country").forEach((p) => {
+      p.classList.toggle("is-selected", p.dataset.country === selectedCountryName);
+    });
   }
 
   function renderVectorPins(svg) {
     const old = svg.querySelector("#tm-vec-pins-layer");
     if (old) old.remove();
+    if (!showPinsOnHeatmap) return;
     const world = window.SafeLinkWorldMapData;
     if (!world) return;
     const layer = svgNode("g", { id: "tm-vec-pins-layer" });
@@ -314,12 +388,20 @@
       id: "tm-vector-svg",
       class: "tm-vector-svg",
       role: "img",
-      "aria-label": "Interactive dark monochrome world threat map fallback",
+      "aria-label": "Interactive global cyber threat heatmap choropleth",
     });
     applyVecViewBox(svg);
 
+    const tooltip = el("div", "tm-vec-tooltip");
+    tooltip.id = "tm-vec-tooltip";
+    tooltip.hidden = true;
+
+    const weights = getCountryIntensityMap();
+    const maxCount = Math.max(...Object.values(weights), 1);
+    const isLight = document.documentElement.dataset.theme === "light";
+
     if (world) {
-      // Lat/lon graticule
+      // Subtle lat/lon graticule
       for (let lon = -150; lon <= 150; lon += 30) {
         const p1 = world.project(world.latMax, lon);
         const p2 = world.project(world.latMin, lon);
@@ -331,58 +413,95 @@
         svg.appendChild(svgNode("line", { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, class: lat === 0 ? "tm-vec-equator" : "tm-vec-grid" }));
       }
 
-      // Landmasses
-      const landLayer = svgNode("g", {});
-      world.landPolygons.forEach((ring) => {
-        const pts = ring.map(([lon, lat]) => {
-          const p = world.project(lat, lon);
-          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-        }).join(" ");
-        landLayer.appendChild(svgNode("polygon", { points: pts, class: "tm-vec-land" }));
+      // 176 Real Country Choropleth Polygons
+      const landLayer = svgNode("g", { id: "tm-vec-countries-layer" });
+      (world.countries || []).forEach((c) => {
+        const cnt = weights[c.name] || 0;
+        const fill = heatColorForCount(cnt, maxCount, isLight);
+        const p = svgNode("path", {
+          d: c.d,
+          fill,
+          class: `tm-vec-country${c.name === selectedCountryName ? " is-selected" : ""}`,
+          tabindex: "0",
+          role: "button",
+          "aria-label": `${c.name}: ${cnt} threat records`,
+        });
+        p.dataset.country = c.name;
+
+        const showTip = (ev) => {
+          const rect = stage.getBoundingClientRect();
+          const x = Math.min(rect.width - 210, Math.max(8, ev.clientX - rect.left + 12));
+          const y = Math.max(8, ev.clientY - rect.top - 40);
+          tooltip.hidden = false;
+          tooltip.style.left = `${x}px`;
+          tooltip.style.top = `${y}px`;
+          tooltip.replaceChildren();
+          tooltip.appendChild(el("strong", "", c.name));
+          tooltip.appendChild(el("div", "", cnt > 0 ? `${Number(cnt).toLocaleString()} advisory/incident records` : "No mapped records in current mode"));
+        };
+        p.addEventListener("pointerenter", showTip);
+        p.addEventListener("pointermove", showTip);
+        p.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+        p.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectCountryRegion(c.name, cnt);
+        });
+        p.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            selectCountryRegion(c.name, cnt);
+          }
+        });
+        landLayer.appendChild(p);
       });
       svg.appendChild(landLayer);
-
-      // Subtle labels
-      world.regionLabels.forEach(([label, lon, lat]) => {
-        const p = world.project(lat, lon);
-        const t = svgNode("text", { x: p.x.toFixed(1), y: p.y.toFixed(1), class: "tm-vec-label" });
-        t.textContent = label;
-        svg.appendChild(t);
-      });
     }
 
     stage.appendChild(svg);
-
-    const tooltip = el("div", "tm-vec-tooltip");
-    tooltip.id = "tm-vec-tooltip";
-    tooltip.hidden = true;
     stage.appendChild(tooltip);
 
-    // Drag-to-pan & mouse-wheel zoom
+    // Heatmap intensity scale legend
+    const heatLegend = el("div", "tm-heat-legend");
+    heatLegend.appendChild(el("span", "", "LOW"));
+    heatLegend.appendChild(el("span", "tm-heat-bar"));
+    heatLegend.appendChild(el("span", "", `HIGH (${Number(maxCount).toLocaleString()})`));
+    stage.appendChild(heatLegend);
+
+    // Drag-to-pan & mouse-wheel zoom (capture pointer ONLY after real drag > 4px so country clicks always fire)
+    let pointerDown = false;
     let dragging = false;
+    let downX = 0;
+    let downY = 0;
     let lastX = 0;
     let lastY = 0;
     stage.addEventListener("pointerdown", (ev) => {
       if (ev.target.closest && (ev.target.closest(".tm-vec-pin") || ev.target.closest(".tm-zoom-controls"))) return;
-      dragging = true;
+      pointerDown = true;
+      dragging = false;
+      downX = ev.clientX;
+      downY = ev.clientY;
       lastX = ev.clientX;
       lastY = ev.clientY;
-      stage.classList.add("is-dragging");
-      stage.setPointerCapture(ev.pointerId);
     });
     stage.addEventListener("pointermove", (ev) => {
-      if (!dragging) return;
+      if (!pointerDown) return;
+      if (!dragging) {
+        if (Math.hypot(ev.clientX - downX, ev.clientY - downY) < 4) return;
+        dragging = true;
+        stage.classList.add("is-dragging");
+        try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+      }
       const rect = svg.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const dx = ((ev.clientX - lastX) / rect.width) * (1000 / vecZoom);
-      const dy = ((ev.clientY - lastY) / rect.height) * (500 / vecZoom);
+      const dy = ((ev.clientY - lastY) / rect.height) * (480 / vecZoom);
       vecPanX -= dx;
       vecPanY -= dy;
       lastX = ev.clientX;
       lastY = ev.clientY;
       applyVecViewBox(svg);
     });
-    const endDrag = () => { dragging = false; stage.classList.remove("is-dragging"); };
+    const endDrag = () => { pointerDown = false; dragging = false; stage.classList.remove("is-dragging"); };
     stage.addEventListener("pointerup", endDrag);
     stage.addEventListener("pointercancel", endDrag);
     stage.addEventListener("wheel", (ev) => {
@@ -440,27 +559,34 @@
     pill.appendChild(el("span", "tm-map-status-dot"));
     pill.appendChild(
       document.createTextNode(
-        mapsLoadState === "error"
-          ? "Fallback Vector Map • Google Maps SDK Error"
-          : "Fallback Vector Map • No Google Maps API Key"
+        currentMode === "live" && lastTelemetry && lastTelemetry.live_feed_connected
+          ? "THREAT HEATMAP • Real CISA KEV + Feodo Data"
+          : (mapsLoadState === "error"
+            ? "THREAT HEATMAP • Google Maps SDK Error"
+            : "THREAT HEATMAP • Interactive 176-Country Choropleth")
       )
     );
     bar.appendChild(pill);
 
     const actions = el("div", "tm-map-bar-actions");
-    const mapBtn = el("button", fallbackViewMode === "map" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", "Map");
+    const mapBtn = el("button", fallbackViewMode === "map" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", "Heatmap");
     mapBtn.type = "button";
     mapBtn.addEventListener("click", () => { fallbackViewMode = "map"; renderMapFallback(); });
+
+    const pinsBtn = el("button", showPinsOnHeatmap ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", showPinsOnHeatmap ? "Hide Pins" : "Show Pins");
+    pinsBtn.type = "button";
+    pinsBtn.addEventListener("click", () => { showPinsOnHeatmap = !showPinsOnHeatmap; fallbackViewMode = "map"; renderMapFallback(); });
 
     const listBtn = el("button", fallbackViewMode === "list" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", "List");
     listBtn.type = "button";
     listBtn.addEventListener("click", () => { fallbackViewMode = "list"; renderMapFallback(); });
 
-    const setupBtn = el("button", "btn btn-ghost btn-sm", showSetupPopover ? "Hide Setup" : "Connect Google Maps");
+    const setupBtn = el("button", "btn btn-ghost btn-sm", showSetupPopover ? "Hide Setup" : "Google Maps");
     setupBtn.type = "button";
     setupBtn.addEventListener("click", () => { showSetupPopover = !showSetupPopover; renderMapFallback(); });
 
     actions.appendChild(mapBtn);
+    actions.appendChild(pinsBtn);
     actions.appendChild(listBtn);
     actions.appendChild(setupBtn);
     bar.appendChild(actions);
@@ -712,8 +838,8 @@
 
     const defs = svgNode("defs", {});
     const grad = svgNode("linearGradient", { id: "tmTlGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
-    grad.appendChild(svgNode("stop", { offset: "0%", "stop-color": "#E5E5E5", "stop-opacity": "0.35" }));
-    grad.appendChild(svgNode("stop", { offset: "100%", "stop-color": "#E5E5E5", "stop-opacity": "0.02" }));
+    grad.appendChild(svgNode("stop", { offset: "0%", "stop-color": "#22D3EE", "stop-opacity": "0.42" }));
+    grad.appendChild(svgNode("stop", { offset: "100%", "stop-color": "#22D3EE", "stop-opacity": "0.01" }));
     defs.appendChild(grad);
     svg.appendChild(defs);
 
