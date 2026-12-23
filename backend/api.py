@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictStr
 
 from backend.analyzer import ThreatAnalyzerService
 from backend.api_v3 import build_v3_router
+from backend.threat_map_api import build_threat_map_router
 from backend.database import DatabaseManager
 from backend.incident_reporter import build_incident_report
 from backend.pdf_export import (
@@ -305,16 +306,29 @@ def create_app(
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(self)"
-        response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self'; "
-            "img-src 'self' data: blob:; "
-            "connect-src 'self'; "
-            "object-src 'none'; "
-            "base-uri 'self'; "
-            "frame-ancestors 'none';"
-        )
+        if settings.GOOGLE_MAPS_API_KEY:
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; "
+                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                "font-src 'self' https://fonts.gstatic.com data:; "
+                "img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.googleapis.com https://*.gstatic.com; "
+                "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com; "
+                "object-src 'none'; "
+                "base-uri 'self'; "
+                "frame-ancestors 'none';"
+            )
+        else:
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "style-src 'self'; "
+                "img-src 'self' data: blob:; "
+                "connect-src 'self'; "
+                "object-src 'none'; "
+                "base-uri 'self'; "
+                "frame-ancestors 'none';"
+            )
         if request.url.scheme == "https":
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         if remaining is not None:
@@ -882,6 +896,7 @@ def create_app(
         }
 
     app.include_router(build_v3_router())
+    app.include_router(build_threat_map_router())
 
     return app
 

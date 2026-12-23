@@ -155,6 +155,30 @@ class DatabaseManager:
                 """
             )
 
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS threat_map_incidents (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    incident_id TEXT NOT NULL UNIQUE,
+                    country TEXT NOT NULL,
+                    approx_location TEXT NOT NULL,
+                    lat REAL NOT NULL,
+                    lng REAL NOT NULL,
+                    category TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    reported_at TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    verification_status TEXT NOT NULL DEFAULT 'unverified',
+                    is_demo INTEGER NOT NULL DEFAULT 0,
+                    description TEXT NOT NULL,
+                    recommended_action TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                "CREATE INDEX IF NOT EXISTS idx_threat_map_reported ON threat_map_incidents(reported_at DESC)"
+            )
+
     def get_store_history_enabled(self) -> bool:
         with self._connect() as conn:
             row = conn.execute(
@@ -827,6 +851,94 @@ class DatabaseManager:
         with self._connect() as conn:
             cur = conn.execute("DELETE FROM evidence_locker WHERE id = ?", (rid,))
             return cur.rowcount > 0
+
+    def add_threat_map_incident(self, item: dict) -> dict:
+        """Persist a non-sensitive threat map record (no raw victim PII or IPs)."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO threat_map_incidents (
+                    incident_id, country, approx_location, lat, lng,
+                    category, severity, reported_at, source, verification_status,
+                    is_demo, description, recommended_action
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(item["incident_id"])[:48],
+                    redact_sensitive_text(str(item["country"]), max_length=80),
+                    redact_sensitive_text(str(item["approx_location"]), max_length=120),
+                    max(-90.0, min(90.0, float(item["lat"]))),
+                    max(-180.0, min(180.0, float(item["lng"]))),
+                    str(item["category"])[:40],
+                    str(item["severity"]).upper()[:16],
+                    str(item["reported_at"])[:32],
+                    redact_sensitive_text(str(item["source"]), max_length=120),
+                    str(item.get("verification_status", "unverified"))[:24],
+                    1 if item.get("is_demo") else 0,
+                    redact_sensitive_text(str(item["description"]), max_length=360),
+                    redact_sensitive_text(str(item["recommended_action"]), max_length=280),
+                ),
+            )
+        return item
+
+    def list_threat_map_incidents(
+        self,
+        include_demo: bool = False,
+        country: str | None = None,
+        category: str | None = None,
+        severity: str | None = None,
+        verified: str | None = None,
+        date_from: str | None = None,
+        date_to: str | None = None,
+        limit: int = 200,
+    ) -> list[dict]:
+        """Return stored non-sensitive threat map incidents matching validated filters."""
+        clauses: list[str] = ["is_demo = 1" if include_demo else "is_demo = 0"]
+        params: list[object] = []
+
+        if country and country.strip():
+            clauses.append("LOWER(country) LIKE LOWER(?)")
+            params.append(f"%{country.strip()}%")
+        if category and category != "all":
+            clauses.append("category = ?")
+            params.append(category)
+        if severity and severity != "all":
+            clauses.append("UPPER(severity) = UPPER(?)")
+            params.append(severity)
+        if verified == "verified":
+            clauses.append("verification_status = 'verified'")
+        elif verified == "unverified":
+            clauses.append("verification_status != 'verified'")
+        if date_from:
+            clauses.append("reported_at >= ?")
+            params.append(f"{date_from}T00:00:00Z")
+        if date_to:
+            clauses.append("reported_at <= ?")
+            params.append(f"{date_to}T23:59:59Z")
+
+        where_sql = "WHERE " + " AND ".join(clauses)
+        safe_limit = max(1, min(500, int(limit)))
+        params.append(safe_limit)
+        with self._connect() as conn:
+            rows = conn.execute(
+                f"""
+                SELECT incident_id, country, approx_location, lat, lng,
+                       category, severity, reported_at, source, verification_status,
+                       is_demo, description, recommended_action
+                FROM threat_map_incidents
+                {where_sql}
+                ORDER BY reported_at DESC
+                LIMIT ?
+                """,
+                params,
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["is_demo"] = bool(d["is_demo"])
+            out.append(d)
+        return out
 
     def check_connection(self) -> bool:
         """Verify SQLite database connectivity."""

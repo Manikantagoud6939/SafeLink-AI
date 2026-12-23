@@ -330,6 +330,7 @@
     if (window.SafeLinkNext && window.SafeLinkNext.onViewChange) window.SafeLinkNext.onViewChange(viewName);
     if (window.SafeLinkV3 && window.SafeLinkV3.onViewChange) window.SafeLinkV3.onViewChange(viewName);
     if (window.SafeLinkHybrid && window.SafeLinkHybrid.onViewChange) window.SafeLinkHybrid.onViewChange(viewName);
+    if (window.SafeLinkThreatMap && window.SafeLinkThreatMap.onViewChange) window.SafeLinkThreatMap.onViewChange(viewName);
   }
 
   function openSidebar() {
@@ -2411,6 +2412,12 @@
       window.SafeLinkHybrid.init({
         showToast,
         switchView,
+      });
+    }
+    if (window.SafeLinkThreatMap && window.SafeLinkThreatMap.init) {
+      window.SafeLinkThreatMap.init({
+        apiRequest,
+        showToast,
       });
     }
     checkHealth();

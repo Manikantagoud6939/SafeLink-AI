@@ -103,6 +103,10 @@ class Settings:
     GOOGLE_SAFE_BROWSING_API_KEY: str = os.getenv("GOOGLE_SAFE_BROWSING_API_KEY", "")
     VIRUSTOTAL_API_KEY: str = os.getenv("VIRUSTOTAL_API_KEY", "")
 
+    # Optional Browser-Safe Google Maps JS API (referrer-restricted key; never hardcode)
+    GOOGLE_MAPS_API_KEY: str = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
+    GOOGLE_MAPS_MAP_ID: str = (os.getenv("GOOGLE_MAPS_MAP_ID", "DEMO_MAP_ID").strip() or "DEMO_MAP_ID")
+
     # Optional Microsoft Ecosystem Integration (disabled by default; uses official OAuth/MSAL when enabled)
     AZURE_AI_ENABLED: bool = os.getenv("AZURE_AI_ENABLED", "false").lower() == "true"
     AZURE_AI_ENDPOINT: str = os.getenv("AZURE_AI_ENDPOINT", "")
