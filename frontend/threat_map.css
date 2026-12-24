@@ -1066,6 +1066,63 @@
   .tm-v2-subfilter-actions { justify-content: flex-start; }
 }
 
+/* Key-Free Slippy Raster Tile Map (CARTO Dark Matter / OpenStreetMap) */
+.tm-tile-map-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 360px;
+  width: 100%;
+  overflow: hidden;
+  background: #080A14;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.tm-tile-map-stage.is-dragging { cursor: grabbing; }
+.tm-tile-layer,
+.tm-tile-pins-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tm-tile-img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  pointer-events: none;
+  user-select: none;
+}
+.tm-tile-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+}
+.tm-tile-pin.is-selected {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 3px;
+}
+.tm-tile-attrib {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 9;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(8, 10, 20, 0.82);
+  border: 1px solid #2A304A;
+  color: #94A3B8;
+  font-size: 0.65rem;
+  pointer-events: none;
+}
+[data-theme="light"] .tm-tile-map-stage { background: #E2E8F0; }
+[data-theme="light"] .tm-tile-attrib {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: #CBD5E1;
+  color: #334155;
+}
+
 @media (max-width: 1200px) {
   .tm-workspace { grid-template-columns: 240px minmax(0, 1fr); }
   .tm-details-panel { grid-column: 1 / -1; }

@@ -17,7 +17,10 @@
   let selectedIncidentId = null;
   let lastTelemetry = null;
   let isSyncingLive = false;
-  let fallbackViewMode = "map"; // map | list
+  let fallbackViewMode = "map"; // map | tiles | list
+  let tileZoom = 2;
+  let tileCenterLat = 22;
+  let tileCenterLng = 12;
   let showPinsOnHeatmap = false;
   let selectedCountryName = "";
   let showSetupPopover = false;
@@ -547,6 +550,151 @@
     return stage;
   }
 
+  function buildTileMapStage() {
+    const TILE_SIZE = 256;
+    const isLight = document.documentElement.dataset.theme === "light";
+    const styleSub = isLight ? "light_all" : "dark_all";
+    const stage = el("div", "tm-tile-map-stage");
+    const tileLayer = el("div", "tm-tile-layer");
+    const pinsLayer = el("div", "tm-tile-pins-layer");
+    const tooltip = el("div", "tm-vec-tooltip");
+    tooltip.hidden = true;
+    stage.appendChild(tileLayer);
+    stage.appendChild(pinsLayer);
+    stage.appendChild(tooltip);
+
+    const projectWorldPx = (lat, lng, z) => {
+      const clampedLat = Math.max(-85.0511, Math.min(85.0511, Number(lat) || 0));
+      const scale = TILE_SIZE * Math.pow(2, z);
+      const x = ((Number(lng) + 180) / 360) * scale;
+      const rad = (clampedLat * Math.PI) / 180;
+      const y = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * scale;
+      return { x, y, scale };
+    };
+
+    const unprojectWorldPx = (wx, wy, z) => {
+      const scale = TILE_SIZE * Math.pow(2, z);
+      const lng = (wx / scale) * 360 - 180;
+      const n = Math.PI - (2 * Math.PI * wy) / scale;
+      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return { lat: Math.max(-80, Math.min(80, lat)), lng: ((lng + 540) % 360) - 180 };
+    };
+
+    const renderTilesAndPins = () => {
+      const w = stage.clientWidth || 720;
+      const h = stage.clientHeight || 420;
+      const center = projectWorldPx(tileCenterLat, tileCenterLng, tileZoom);
+      const leftPx = center.x - w / 2;
+      const topPx = center.y - h / 2;
+      const maxTile = Math.pow(2, tileZoom);
+
+      tileLayer.replaceChildren();
+      const xStart = Math.floor(leftPx / TILE_SIZE);
+      const xEnd = Math.floor((leftPx + w) / TILE_SIZE);
+      const yStart = Math.max(0, Math.floor(topPx / TILE_SIZE));
+      const yEnd = Math.min(maxTile - 1, Math.floor((topPx + h) / TILE_SIZE));
+
+      for (let ty = yStart; ty <= yEnd; ty++) {
+        for (let tx = xStart; tx <= xEnd; tx++) {
+          const wrappedX = ((tx % maxTile) + maxTile) % maxTile;
+          const img = document.createElement("img");
+          img.className = "tm-tile-img";
+          img.alt = "";
+          img.draggable = false;
+          img.style.left = `${Math.round(tx * TILE_SIZE - leftPx)}px`;
+          img.style.top = `${Math.round(ty * TILE_SIZE - topPx)}px`;
+          const sub = ["a", "b", "c", "d"][(wrappedX + ty) % 4];
+          img.src = `https://${sub}.basemaps.cartocdn.com/${styleSub}/${tileZoom}/${wrappedX}/${ty}.png`;
+          tileLayer.appendChild(img);
+        }
+      }
+
+      pinsLayer.replaceChildren();
+      currentIncidents.forEach((item) => {
+        const pt = projectWorldPx(item.lat, item.lng, tileZoom);
+        let sx = pt.x - leftPx;
+        if (sx < -40) sx += center.scale;
+        if (sx > w + 40) sx -= center.scale;
+        const sy = pt.y - topPx;
+        if (sx < -24 || sx > w + 24 || sy < -24 || sy > h + 24) return;
+
+        const sev = String(item.severity || "LOW").toUpperCase();
+        const pin = el("div", `tm-marker tm-marker-${sev} tm-tile-pin${item.incident_id === selectedIncidentId ? " is-selected" : ""}`);
+        pin.style.left = `${Math.round(sx)}px`;
+        pin.style.top = `${Math.round(sy)}px`;
+        pin.setAttribute("role", "button");
+        pin.setAttribute("tabindex", "0");
+        pin.setAttribute("aria-label", `${item.incident_id}: ${item.category} (${sev}) - ${item.country}`);
+
+        const showTip = () => {
+          tooltip.hidden = false;
+          tooltip.style.left = `${Math.min(w - 210, Math.max(8, sx + 12))}px`;
+          tooltip.style.top = `${Math.max(8, sy - 42)}px`;
+          tooltip.replaceChildren();
+          tooltip.appendChild(el("strong", "", `${item.country} [${sev}]`));
+          tooltip.appendChild(el("div", "", `${item.category} • ${item.incident_id}`));
+        };
+        pin.addEventListener("pointerenter", showTip);
+        pin.addEventListener("pointerleave", () => { tooltip.hidden = true; });
+        pin.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          selectIncident(item, false);
+          renderTilesAndPins();
+        });
+        pin.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            selectIncident(item, false);
+            renderTilesAndPins();
+          }
+        });
+        pinsLayer.appendChild(pin);
+      });
+    };
+
+    let pDown = false;
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    stage.addEventListener("pointerdown", (ev) => {
+      if (ev.target.closest && (ev.target.closest(".tm-tile-pin") || ev.target.closest(".tm-zoom-controls"))) return;
+      pDown = true; dragging = false; lastX = ev.clientX; lastY = ev.clientY;
+    });
+    stage.addEventListener("pointermove", (ev) => {
+      if (!pDown) return;
+      const dx = ev.clientX - lastX;
+      const dy = ev.clientY - lastY;
+      if (!dragging && Math.hypot(dx, dy) < 3) return;
+      if (!dragging) { dragging = true; stage.classList.add("is-dragging"); }
+      lastX = ev.clientX; lastY = ev.clientY;
+      const c = projectWorldPx(tileCenterLat, tileCenterLng, tileZoom);
+      const next = unprojectWorldPx(c.x - dx, c.y - dy, tileZoom);
+      tileCenterLat = next.lat;
+      tileCenterLng = next.lng;
+      renderTilesAndPins();
+    });
+    const endPan = () => { pDown = false; dragging = false; stage.classList.remove("is-dragging"); };
+    stage.addEventListener("pointerup", endPan);
+    stage.addEventListener("pointercancel", endPan);
+
+    const ctrls = el("div", "tm-zoom-controls");
+    const zin = el("button", "tm-zoom-btn", "+");
+    zin.type = "button"; zin.title = "Zoom in"; zin.setAttribute("aria-label", "Zoom in");
+    zin.addEventListener("click", () => { tileZoom = Math.min(6, tileZoom + 1); renderTilesAndPins(); });
+    const zout = el("button", "tm-zoom-btn", "−");
+    zout.type = "button"; zout.title = "Zoom out"; zout.setAttribute("aria-label", "Zoom out");
+    zout.addEventListener("click", () => { tileZoom = Math.max(1, tileZoom - 1); renderTilesAndPins(); });
+    const zrst = el("button", "tm-zoom-btn", "↺");
+    zrst.type = "button"; zrst.title = "Reset world view"; zrst.setAttribute("aria-label", "Reset world view");
+    zrst.addEventListener("click", () => { tileZoom = 2; tileCenterLat = 22; tileCenterLng = 12; renderTilesAndPins(); });
+    ctrls.appendChild(zin); ctrls.appendChild(zout); ctrls.appendChild(zrst);
+    stage.appendChild(ctrls);
+
+    stage.appendChild(el("div", "tm-tile-attrib", "Key-free tiles: © OpenStreetMap contributors © CARTO"));
+    window.requestAnimationFrame(renderTilesAndPins);
+    return stage;
+  }
+
   function renderMapFallback() {
     const overlay = $("tm-map-overlay");
     if (!overlay) return;
@@ -573,6 +721,10 @@
     mapBtn.type = "button";
     mapBtn.addEventListener("click", () => { fallbackViewMode = "map"; renderMapFallback(); });
 
+    const tilesBtn = el("button", fallbackViewMode === "tiles" ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", "World Tiles");
+    tilesBtn.type = "button";
+    tilesBtn.addEventListener("click", () => { fallbackViewMode = "tiles"; renderMapFallback(); });
+
     const pinsBtn = el("button", showPinsOnHeatmap ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm", showPinsOnHeatmap ? "Hide Pins" : "Show Pins");
     pinsBtn.type = "button";
     pinsBtn.addEventListener("click", () => { showPinsOnHeatmap = !showPinsOnHeatmap; fallbackViewMode = "map"; renderMapFallback(); });
@@ -586,6 +738,7 @@
     setupBtn.addEventListener("click", () => { showSetupPopover = !showSetupPopover; renderMapFallback(); });
 
     actions.appendChild(mapBtn);
+    actions.appendChild(tilesBtn);
     actions.appendChild(pinsBtn);
     actions.appendChild(listBtn);
     actions.appendChild(setupBtn);
@@ -602,6 +755,11 @@
       closePop.addEventListener("click", () => { showSetupPopover = false; renderMapFallback(); });
       pop.appendChild(closePop);
       overlay.appendChild(pop);
+    }
+
+    if (fallbackViewMode === "tiles") {
+      overlay.appendChild(buildTileMapStage());
+      return;
     }
 
     if (fallbackViewMode === "map" && window.SafeLinkWorldMapData) {

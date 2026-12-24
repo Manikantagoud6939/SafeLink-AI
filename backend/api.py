@@ -323,7 +323,7 @@ def create_app(
                 "default-src 'self'; "
                 "script-src 'self'; "
                 "style-src 'self'; "
-                "img-src 'self' data: blob:; "
+                "img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://tile.openstreetmap.org; "
                 "connect-src 'self'; "
                 "object-src 'none'; "
                 "base-uri 'self'; "
